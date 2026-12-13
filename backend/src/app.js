@@ -5,6 +5,7 @@ import cors from 'cors'
 import { writingLogs } from './utils/ensureLogsDir.js'
 import projectRouter from './routes/projectRoutes.js'
 import projectPhaseRouter from './routes/projectPhaseRoutes.js'
+import taskRouter from './routes/taskRoutes.js'
 import authRouter from './routes/authRoutes.js'
 import { authenticate } from './middleware/authMiddleware.js'
 import { corsOptions } from './config/cors.js'
@@ -44,6 +45,7 @@ app.use(cookieParser())
 app.use('/auth', authRouter)
 app.use('/projects', authenticate, projectRouter)
 app.use('/', authenticate, projectPhaseRouter)
+app.use('/', authenticate, taskRouter)
 
 app.use((err, req, res, next) => {
   console.error(err)

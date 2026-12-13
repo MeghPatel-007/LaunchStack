@@ -75,10 +75,16 @@ export function getDatabaseConfig() {
     database: database.trim(),
     user: user.trim(),
     password: password.trim(),
+    ...(isRemoteHost(host) ? { ssl: { rejectUnauthorized: true } } : {}),
     ...(process.env.NODE_ENV === 'production' && {
       ssl: {
         rejectUnauthorized: true,
       },
     }),
   }
+}
+
+function isRemoteHost(host) {
+  const loopback = ['localhost', '127.0.0.1', '::1', '::ffff:127.0.0.1']
+  return typeof host === 'string' && !loopback.includes(host.trim()) && host.trim() !== ''
 }
