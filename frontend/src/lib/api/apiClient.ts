@@ -4,13 +4,22 @@ type ApiOptions = RequestInit & {
   params?: Record<string, string | number | boolean>
 }
 
+// Auth endpoints go to the same origin so the Next.js auth BFF (middleware)
+// can forward them to Express and keep the `token` cookie on this origin
+// (Vercel in production). Everything else calls the Express API_URL directly.
+function authBaseUrl() {
+  return typeof window !== 'undefined' ? window.location.origin : API_URL
+}
+
 export async function apiClient<T>(
   endpoint: string,
   options: ApiOptions = {},
 ): Promise<T> {
   const { params, headers, ...fetchOptions } = options
 
-  const url = new URL(`${API_URL}${endpoint}`)
+  const url = endpoint.startsWith('/auth/')
+    ? new URL(endpoint, authBaseUrl())
+    : new URL(`${API_URL}${endpoint}`)
 
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
