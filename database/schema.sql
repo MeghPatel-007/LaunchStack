@@ -109,3 +109,35 @@ create table tasks(
         references users(user_id)
         on delete set null
 );
+
+-- Activity table: audit trail of tracked project events. Every activity record
+-- is written in the same transaction as the action it records.
+create table activities(
+	activity_id int generated always as identity not null primary key,
+	project_id int not null,
+	actor_id int not null,
+	action text not null,
+	target_type text not null,
+	target_id int not null,
+	metadata jsonb,
+	created_at timestamptz not null default current_timestamp,
+    constraint check_activity_action
+        check(
+            action in (
+                'project_created',
+                'member_added',
+                'task_created',
+                'task_assigned',
+                'task_status_changed',
+                'phase_changed'
+            )
+        ),
+    constraint fk_activity_project_id
+        foreign key (project_id)
+        references projects(project_id)
+        on delete cascade,
+    constraint fk_activity_actor_id
+        foreign key (actor_id)
+        references users(user_id)
+        on delete cascade
+);

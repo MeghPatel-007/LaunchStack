@@ -6,6 +6,7 @@
 // DELETE /phases/:id
 
 import pool from '../db/pool.js'
+import { recordActivity } from '../db/activity.js'
 import { validatePhase } from '../utils/phaseValidation.js'
 
 export async function createPhase(req, res, next) {
@@ -115,32 +116,34 @@ export async function putPhaseById(req, res, next) {
     req.body
   const startTime = start_time ?? null
   const finishedTime = finished_time ?? null
+  const actorId = req.user.user_id
+  const client = await pool.connect()
   try {
-    const phaseIdcheck = await pool.query(
+    await client.query('begin')
+    const phaseIdcheck = await client.query(
       `
-        select phase_id
+        select phase_id, project_id
         from project_phases
         where phase_id = $1`,
       [id],
     )
     if (phaseIdcheck.rowCount === 0) {
+      await client.query('rollback')
       return res.status(404).json({ error: 'Phase id does not exist' })
     }
-    const positionCheck = await pool.query(
+    const phase = phaseIdcheck.rows[0]
+    const positionCheck = await client.query(
       `
         select position
         from project_phases
-        where project_id = (
-          select project_id
-          from project_phases
-          where phase_id = $1
-        )
+        where project_id = $1
         and position = $2
-        and phase_id != $1
+        and phase_id != $3
         `,
-      [id, position],
+      [phase.project_id, position, id],
     )
     if (positionCheck.rowCount > 0) {
+      await client.query('rollback')
       return res
         .status(409)
         .json({ error: 'Position is already used by another phase' })
@@ -158,7 +161,7 @@ export async function putPhaseById(req, res, next) {
       where phase_id = $1
       returning *;
     `
-    const result = await pool.query(query, [
+    const result = await client.query(query, [
       id,
       name,
       description,
@@ -167,15 +170,27 @@ export async function putPhaseById(req, res, next) {
       startTime,
       finishedTime,
     ])
+    await recordActivity(client, {
+      projectId: phase.project_id,
+      actorId,
+      action: 'phase_changed',
+      targetType: 'phase',
+      targetId: id,
+      metadata: { name, description, status, position, start_time: startTime, finished_time: finishedTime },
+    })
+    await client.query('commit')
     res.status(200).json({
       msg: 'Project Phase is updated successfully',
       phase: result.rows[0],
     })
   } catch (e) {
+    await client.query('rollback')
     if (e.code == 'PHASE_VALIDATION') {
       return res.status(400).json({ error: e.message })
     }
     next(e)
+  } finally {
+    client.release()
   }
 }
 
