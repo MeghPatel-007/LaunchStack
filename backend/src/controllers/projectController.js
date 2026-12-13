@@ -1,4 +1,5 @@
 import pool from '../db/pool.js'
+import { recordActivity } from '../db/activity.js'
 
 export async function getProjects(req, res, next) {
   const type = req.query.type
@@ -60,6 +61,13 @@ export async function createProject(req, res, next) {
     `
     const newProjectId = newProjectQueryResult.rows[0].project_id
     const result = await client.query(ownershipQuery, [userId, newProjectId])
+    await recordActivity(client, {
+      projectId: newProjectId,
+      actorId: userId,
+      action: 'project_created',
+      targetType: 'project',
+      targetId: newProjectId,
+    })
     await client.query('commit') // commit and transaction done
     res.status(201).json({
       msg: 'Project created successfully',
@@ -186,14 +194,18 @@ export async function deleteProjectById(req, res, next) {
 export async function addMemberbyId(req, res, next) {
   const projectId = req.params.id
   const userId = req.body.userId
+  const actorId = req.user.user_id
+  const client = await pool.connect()
   try {
+    await client.query('begin')
     const userCheck = `
       select user_id
       from users
       where user_id = $1
     `
-    const userCheckResult = await pool.query(userCheck, [userId])
+    const userCheckResult = await client.query(userCheck, [userId])
     if (userCheckResult.rowCount === 0) {
+      await client.query('rollback')
       return res.status(404).json('User id does not exists')
     }
     const memberCheck = `
@@ -201,8 +213,9 @@ export async function addMemberbyId(req, res, next) {
       from project_members
       where user_id = $1 and project_id = $2 and role = 'MEMBER'
     `
-    const memberCheckResult = await pool.query(memberCheck, [userId, projectId])
+    const memberCheckResult = await client.query(memberCheck, [userId, projectId])
     if (memberCheckResult.rowCount === 1) {
+      await client.query('rollback')
       return res.status(409).json('User is already a member')
     }
     const query = `
@@ -210,13 +223,25 @@ export async function addMemberbyId(req, res, next) {
       values ($1,$2,'MEMBER')
       returning user_id
     `
-    const result = await pool.query(query, [userId, projectId])
+    const result = await client.query(query, [userId, projectId])
+    await recordActivity(client, {
+      projectId,
+      actorId,
+      action: 'member_added',
+      targetType: 'project',
+      targetId: projectId,
+      metadata: { addedUserId: userId, role: 'MEMBER' },
+    })
+    await client.query('commit')
     res.status(200).json({
       msg: 'User is added as a member',
       userId: result.rows[0],
     })
   } catch (e) {
+    await client.query('rollback')
     next(e)
+  } finally {
+    client.release()
   }
 }
 

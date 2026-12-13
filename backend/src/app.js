@@ -6,6 +6,7 @@ import { writingLogs } from './utils/ensureLogsDir.js'
 import projectRouter from './routes/projectRoutes.js'
 import projectPhaseRouter from './routes/projectPhaseRoutes.js'
 import taskRouter from './routes/taskRoutes.js'
+import activityRouter from './routes/activityRoutes.js'
 import authRouter from './routes/authRoutes.js'
 import { authenticate } from './middleware/authMiddleware.js'
 import { corsOptions } from './config/cors.js'
@@ -46,6 +47,7 @@ app.use('/auth', authRouter)
 app.use('/projects', authenticate, projectRouter)
 app.use('/', authenticate, projectPhaseRouter)
 app.use('/', authenticate, taskRouter)
+app.use('/', authenticate, activityRouter)
 
 app.use((err, req, res, next) => {
   console.error(err)

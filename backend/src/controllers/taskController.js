@@ -1,4 +1,5 @@
 import pool from '../db/pool.js'
+import { recordActivity } from '../db/activity.js'
 import {
   validateTaskStatus,
   validateTaskPriority,
@@ -11,23 +12,28 @@ export async function createTask(req, res, next) {
   const { title, status, priority, assignee_id, due_date } = req.body
   const resolvedStatus = status ?? 'Backlog'
   const resolvedPriority = priority ?? 'Medium'
+  const actorId = req.user.user_id
+  const client = await pool.connect()
   try {
-    const projectCheck = await pool.query(
+    await client.query('begin')
+    const projectCheck = await client.query(
       'select project_id from projects where project_id = $1',
       [projectId],
     )
     if (projectCheck.rowCount === 0) {
+      await client.query('rollback')
       return res.status(404).json({ error: 'Project does not exist' })
     }
     validateTaskStatus(resolvedStatus)
     validateTaskPriority(resolvedPriority)
     validateTaskDueDate(due_date)
     if (assignee_id !== undefined && assignee_id !== null) {
-      const memberCheck = await pool.query(
+      const memberCheck = await client.query(
         'select user_id from project_members where project_id = $1 and user_id = $2',
         [projectId, assignee_id],
       )
       if (memberCheck.rowCount === 0) {
+        await client.query('rollback')
         return res.status(400).json({ error: 'Assignee must be a project member' })
       }
     }
@@ -36,7 +42,7 @@ export async function createTask(req, res, next) {
       values ($1, $2, $3, $4, $5, $6)
       returning *
     `
-    const result = await pool.query(query, [
+    const result = await client.query(query, [
       projectId,
       title.trim(),
       resolvedStatus,
@@ -44,15 +50,37 @@ export async function createTask(req, res, next) {
       assignee_id ?? null,
       due_date ?? null,
     ])
+    const task = result.rows[0]
+    await recordActivity(client, {
+      projectId,
+      actorId,
+      action: 'task_created',
+      targetType: 'task',
+      targetId: task.task_id,
+    })
+    if (assignee_id !== undefined && assignee_id !== null) {
+      await recordActivity(client, {
+        projectId,
+        actorId,
+        action: 'task_assigned',
+        targetType: 'task',
+        targetId: task.task_id,
+        metadata: { assignee_id },
+      })
+    }
+    await client.query('commit')
     res.status(201).json({
       msg: 'Task is created successfully',
-      task: result.rows[0],
+      task,
     })
   } catch (e) {
+    await client.query('rollback')
     if (e.code === 'TASK_VALIDATION' || e.code === 'TASK_TRANSITION') {
       return res.status(400).json({ error: e.message })
     }
     next(e)
+  } finally {
+    client.release()
   }
 }
 
@@ -87,11 +115,15 @@ export async function getTaskById(req, res, next) {
 export async function putTaskById(req, res, next) {
   const id = req.params.id
   const { title, status, priority, assignee_id, due_date } = req.body
+  const actorId = req.user.user_id
+  const client = await pool.connect()
   try {
-    const current = await pool.query('select * from tasks where task_id = $1', [
+    await client.query('begin')
+    const current = await client.query('select * from tasks where task_id = $1', [
       id,
     ])
     if (current.rowCount === 0) {
+      await client.query('rollback')
       return res.status(404).json({ error: 'Task does not exist' })
     }
     const task = current.rows[0]
@@ -104,11 +136,12 @@ export async function putTaskById(req, res, next) {
       validateTaskTransition(task.status, newStatus)
     }
     if (assignee_id !== undefined && assignee_id !== null) {
-      const memberCheck = await pool.query(
+      const memberCheck = await client.query(
         'select user_id from project_members where project_id = $1 and user_id = $2',
         [task.project_id, assignee_id],
       )
       if (memberCheck.rowCount === 0) {
+        await client.query('rollback')
         return res.status(400).json({ error: 'Assignee must be a project member' })
       }
     }
@@ -143,16 +176,43 @@ export async function putTaskById(req, res, next) {
       where task_id = $${param}
       returning *
     `
-    const result = await pool.query(query, values)
+    const result = await client.query(query, values)
+    const updated = result.rows[0]
+
+    if (status !== undefined && newStatus !== task.status) {
+      await recordActivity(client, {
+        projectId: task.project_id,
+        actorId,
+        action: 'task_status_changed',
+        targetType: 'task',
+        targetId: id,
+        metadata: { oldStatus: task.status, newStatus },
+      })
+    }
+    if (assignee_id !== undefined && assignee_id !== null && assignee_id !== task.assignee_id) {
+      await recordActivity(client, {
+        projectId: task.project_id,
+        actorId,
+        action: 'task_assigned',
+        targetType: 'task',
+        targetId: id,
+        metadata: { assignee_id },
+      })
+    }
+
+    await client.query('commit')
     res.status(200).json({
       msg: 'Task is updated successfully',
-      task: result.rows[0],
+      task: updated,
     })
   } catch (e) {
+    await client.query('rollback')
     if (e.code === 'TASK_VALIDATION' || e.code === 'TASK_TRANSITION') {
       return res.status(400).json({ error: e.message })
     }
     next(e)
+  } finally {
+    client.release()
   }
 }
 
