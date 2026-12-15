@@ -127,7 +127,7 @@ export async function dashboard(request: NextRequest) {
 // sign-up, error pages) is served by Next.js normally.
 const AUTH_API_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/logout', '/auth/me']
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (pathname === '/auth' || pathname.startsWith('/auth/')) {
