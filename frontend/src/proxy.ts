@@ -61,13 +61,17 @@ export async function proxyAuth(request: NextRequest): Promise<Response> {
   const contentType = request.headers.get('content-type')
   if (contentType) headers['content-type'] = contentType
 
+  // Buffer the body: Node's fetch requires `duplex: 'half'` for streamed
+  // bodies, and auth payloads are tiny JSON (login/register/logout).
+  const body =
+    request.method === 'GET' || request.method === 'HEAD'
+      ? null
+      : await request.arrayBuffer()
+
   const response = await fetch(url.toString(), {
     method: request.method,
     headers,
-    body:
-      request.method === 'GET' || request.method === 'HEAD'
-        ? null
-        : request.body,
+    body,
     redirect: 'manual',
   })
 
