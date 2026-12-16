@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Flame } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { ThemeSwitch } from "@/components/landing-seline/theme-switch"
 
 const NAV_ITEMS = [
   { label: "Product", href: "#solution" },
@@ -29,6 +30,7 @@ export function LandingNavbar() {
         ))}
       </nav>
       <div className="flex items-center gap-3">
+        <ThemeSwitch />
         <Button
           variant="outline"
           nativeButton={false}
