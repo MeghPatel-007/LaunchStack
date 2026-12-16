@@ -1,6 +1,7 @@
-import { notFound } from 'next/navigation'
+import { notFound } from "next/navigation"
 
-import { ProjectOverviewClient } from '@/components/launchstack/project-overview-client'
+import { ProjectDetailClient } from "@/components/dashboard-seline/project-detail-client"
+import { parseProjectId } from "@/lib/projects/parse-project-id"
 
 export default async function ProjectOverviewPage({
   params,
@@ -8,12 +9,13 @@ export default async function ProjectOverviewPage({
   params: Promise<{ id: string; projectId: string }>
 }) {
   const { id, projectId } = await params
+  const parsed = parseProjectId(projectId)
 
-  const parsedProjectId = Number(projectId)
-
-  if (!Number.isInteger(parsedProjectId) || parsedProjectId <= 0) {
+  if (parsed === null) {
     notFound()
   }
 
-  return <ProjectOverviewClient projectId={parsedProjectId} />
+  return (
+    <ProjectDetailClient base={`/dashboard/${id}`} projectId={parsed} />
+  )
 }
