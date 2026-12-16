@@ -46,7 +46,7 @@ function formatRange(start: string | null, finish: string | null): string {
 
 const TABS = [
   { label: "Overview", href: "", active: true },
-  { label: "Tasks", href: "/board", active: false },
+  { label: "Tasks", href: "/tasks", active: false },
   { label: "Members", href: "/members", active: false },
   { label: "Activity", href: "/activity", active: false },
 ] as const

@@ -32,7 +32,6 @@ import {
 import { cn } from "@/lib/utils"
 import { apiClient } from "@/lib/api/apiClient"
 import { projectServices } from "@/lib/services/projectService"
-import { getProject } from "@/data/launchstack"
 
 type SidebarUser = { name: string; email: string; avatar: string }
 
@@ -93,9 +92,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const projectMatch = pathname.match(
     /\/dashboard\/[^/]+\/projects\/([^/]+)/
   )
-  const sampleProject = projectMatch
-    ? getProject(projectMatch[1])
-    : undefined
   const projectSegment = projectMatch?.[1]
 
   React.useEffect(() => {
@@ -122,11 +118,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     fetchedProject && fetchedProject.segment === projectSegment
       ? fetchedProject
       : null
-  const projectRefId = apiProject
-    ? String(apiProject.project_id)
-    : sampleProject?.id
-  const project = apiProject ?? sampleProject
-  const projectName = apiProject?.name ?? sampleProject?.name
+  const projectRefId = apiProject ? String(apiProject.project_id) : undefined
+  const project = apiProject
+  const projectName = apiProject?.name
 
   const workspaceItems = [
     {
@@ -192,11 +186,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           ),
         },
         {
-          title: "Project settings",
-          url: `${base}/projects/${projectRefId}/settings`,
-          icon: Settings,
+          title: "Tasks",
+          url: `${base}/projects/${projectRefId}/tasks`,
+          icon: CheckSquare,
           isActive: pathname.startsWith(
-            `${base}/projects/${projectRefId}/settings`
+            `${base}/projects/${projectRefId}/tasks`
           ),
         },
       ]
@@ -215,26 +209,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <Link href={`${base}/projects/${projectRefId}`} />
                 }
               >
-                <div
-                  className={cn(
-                    "flex aspect-square size-8 items-center justify-center rounded-lg text-xs font-semibold text-white",
-                    apiProject ? "bg-primary text-primary-foreground" : sampleProject?.accent
-                  )}
-                >
-                  {apiProject
-                    ? projectName
-                        ?.split(/\s+/)
-                        .map((w) => w[0])
-                        .slice(0, 2)
-                        .join("")
-                    : sampleProject?.key}
+                <div className="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg text-xs font-semibold">
+                  {projectName
+                    ?.split(/\s+/)
+                    .map((w) => w[0])
+                    .slice(0, 2)
+                    .join("")}
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{projectName}</span>
                   <span className="text-muted-foreground truncate text-xs">
-                    {apiProject
-                      ? `LS-${apiProject.project_id}`
-                      : `${sampleProject?.status} · ${sampleProject?.key}`}
+                    LS-{apiProject?.project_id}
                   </span>
                 </div>
               </SidebarMenuButton>
