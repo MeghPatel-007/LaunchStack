@@ -5,72 +5,37 @@ import { Moon, Sun } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useTheme } from "@/hooks/use-theme"
-import { useCircularTransition } from "@/hooks/use-circular-transition"
-import "@/components/theme-customizer/circular-transition.css"
 
 interface ModeToggleProps {
   variant?: "outline" | "ghost" | "default"
 }
 
 export function ModeToggle({ variant = "outline" }: ModeToggleProps) {
-  const { theme } = useTheme()
-  const { toggleTheme } = useCircularTransition()
-
-  // Simple, reliable dark mode detection with re-sync
-  const [isDarkMode, setIsDarkMode] = React.useState(false)
+  const { theme, setTheme } = useTheme()
+  const [systemDark, setSystemDark] = React.useState(false)
 
   React.useEffect(() => {
-    const updateMode = () => {
-      if (theme === "dark") {
-        setIsDarkMode(true)
-      } else if (theme === "light") {
-        setIsDarkMode(false)
-      } else {
-        setIsDarkMode(
-          typeof window !== "undefined" &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches
-        )
-      }
-    }
+    const query = window.matchMedia("(prefers-color-scheme: dark)")
+    const update = () => setSystemDark(query.matches)
+    update()
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
 
-    updateMode()
-
-    // Listen for system theme changes
-    const mediaQuery =
-      typeof window !== "undefined"
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null
-    if (mediaQuery) {
-      mediaQuery.addEventListener("change", updateMode)
-    }
-
-    return () => {
-      if (mediaQuery) {
-        mediaQuery.removeEventListener("change", updateMode)
-      }
-    }
-  }, [theme])
-
-  const handleToggle = (event: React.MouseEvent<HTMLButtonElement>) => {
-    toggleTheme(event)
-  }
+  const isDarkMode = theme === "dark" || (theme === "system" && systemDark)
 
   return (
     <Button
       variant={variant}
       size="icon"
-      onClick={handleToggle}
-      className="cursor-pointer mode-toggle-button relative overflow-hidden"
+      onClick={() => setTheme(isDarkMode ? "light" : "dark")}
+      aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
     >
-      {/* Show the icon for the mode you can switch TO */}
       {isDarkMode ? (
-        <Sun className="size-[1.2rem] transition-transform duration-300 rotate-0 scale-100" />
+        <Sun className="size-[1.2rem]" />
       ) : (
-        <Moon className="size-[1.2rem] transition-transform duration-300 rotate-0 scale-100" />
+        <Moon className="size-[1.2rem]" />
       )}
-      <span className="sr-only">
-        Switch to {isDarkMode ? "light" : "dark"} mode
-      </span>
     </Button>
   )
 }
