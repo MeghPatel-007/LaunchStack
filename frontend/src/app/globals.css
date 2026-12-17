@@ -4,6 +4,44 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* DESIGN.md palette tokens (Seline Analytics). Semantic tokens below map
+   shadcn component classes onto this palette — palette is the source of truth. */
+@theme {
+  --color-stone-canvas: #fafaf9;
+  --color-pure-white: #ffffff;
+  --color-stone-border: #e8e6e5;
+  --color-stone-muted: #d6d3d1;
+  --color-ash-gray: #a8a29e;
+  --color-warm-gray: #78716c;
+  --color-ink-black: #0c0a09;
+  --text-caption: 10px;
+  --leading-caption: 2.3;
+  --text-body: 14px;
+  --leading-body: 1.64;
+  --tracking-body: 0.004em;
+  --text-body-lg: 16px;
+  --leading-body-lg: 1.69;
+  --text-subheading: 20px;
+  --leading-subheading: 1.2;
+  --tracking-subheading: -0.1px;
+  --text-heading-sm: 32px;
+  --leading-heading-sm: 1.25;
+  --tracking-heading-sm: -0.8px;
+  --text-display: 52px;
+  --leading-display: 1.12;
+  --tracking-display: -1.092px;
+  --radius-tags: 9999px;
+  --radius-cards: 10px;
+  --radius-icons: 4px;
+  --radius-inputs: 6px;
+  --radius-buttons: 9999px;
+  --radius-feature-card: 16px;
+  --shadow-md: rgba(0, 0, 0, 0.05) 0px 4px 16px 0px;
+  --shadow-sm: rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px;
+  --shadow-subtle: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
+  --shadow-xl: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
+}
+
 @theme inline {
   --font-sans: var(--font-inter);
   --radius-sm: calc(var(--radius) - 4px);
@@ -55,9 +93,9 @@
   --color-cyan-edge: var(--cyan-edge);
   --color-sky-wash: var(--sky-wash);
   --color-soot: var(--soot);
-  --shadow-card: var(--shadow-card-val);
-  --shadow-btn: var(--shadow-btn-val);
-  --shadow-preview: var(--shadow-preview-val);
+  --shadow-card: var(--shadow-md);
+  --shadow-btn: var(--shadow-subtle);
+  --shadow-preview: var(--shadow-xl);
 }
 
 :root {
@@ -80,9 +118,6 @@
   --cyan-edge: #3398e1;
   --sky-wash: #c1e1f7;
   --soot: #1c1917;
-  --shadow-card-val: rgba(0, 0, 0, 0.05) 0px 4px 16px 0px;
-  --shadow-btn-val: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
-  --shadow-preview-val: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
   --destructive: oklch(0.577 0.245 27.325);
   /* Status colours (not part of the shadcn base palette): positive, attention, informational */
   --success: oklch(0.627 0.194 149.214);
@@ -131,9 +166,8 @@
   --cyan-edge: #3398e1;
   --sky-wash: #c1e1f7;
   --soot: #1c1917;
-  --shadow-card-val: rgba(0, 0, 0, 0.35) 0px 4px 16px 0px;
-  --shadow-btn-val: rgba(0, 0, 0, 0.4) 0px 1px 2px 0px;
-  --shadow-preview-val: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
+  --shadow-md: rgba(0, 0, 0, 0.35) 0px 4px 16px 0px;
+  --shadow-subtle: rgba(0, 0, 0, 0.4) 0px 1px 2px 0px;
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.792 0.209 151.711);
   --success-foreground: oklch(0.205 0 0);
