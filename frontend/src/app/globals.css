@@ -4,6 +4,45 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* DESIGN.md palette tokens (Seline Analytics), values shifted from warm
+   stone to a neutral black/gray ramp per user direction (2026-12-17).
+   Semantic tokens below map shadcn component classes onto this palette. */
+@theme {
+  --color-stone-canvas: #fafafa;
+  --color-pure-white: #ffffff;
+  --color-stone-border: #e5e5e5;
+  --color-stone-muted: #d4d4d4;
+  --color-ash-gray: #a3a3a3;
+  --color-neutral-gray: #737373;
+  --color-ink-black: #000000;
+  --text-caption: 10px;
+  --leading-caption: 2.3;
+  --text-body: 14px;
+  --leading-body: 1.64;
+  --tracking-body: 0.004em;
+  --text-body-lg: 16px;
+  --leading-body-lg: 1.69;
+  --text-subheading: 20px;
+  --leading-subheading: 1.2;
+  --tracking-subheading: -0.1px;
+  --text-heading-sm: 32px;
+  --leading-heading-sm: 1.25;
+  --tracking-heading-sm: -0.8px;
+  --text-display: 52px;
+  --leading-display: 1.12;
+  --tracking-display: -1.092px;
+  --radius-tags: 9999px;
+  --radius-cards: 10px;
+  --radius-icons: 4px;
+  --radius-inputs: 6px;
+  --radius-buttons: 9999px;
+  --radius-feature-card: 16px;
+  --shadow-md: rgba(0, 0, 0, 0.05) 0px 4px 16px 0px;
+  --shadow-sm: rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px;
+  --shadow-subtle: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
+  --shadow-xl: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
+}
+
 @theme inline {
   --font-sans: var(--font-inter);
   --radius-sm: calc(var(--radius) - 4px);
@@ -50,24 +89,36 @@
   --color-invert-foreground: var(--invert-foreground);
   --color-invert: var(--invert);
   --color-destructive-foreground: var(--destructive-foreground);
+  --font-display: var(--font-inter-tight);
+  --color-cyan-signal: var(--cyan-signal);
+  --color-cyan-edge: var(--cyan-edge);
+  --color-sky-wash: var(--sky-wash);
+  --color-soot: var(--soot);
+  --shadow-card: var(--shadow-md);
+  --shadow-btn: var(--shadow-subtle);
+  --shadow-preview: var(--shadow-xl);
 }
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --background: #fafafa;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #3ba6f1;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #000000;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --accent: #c1e1f7;
+  --accent-foreground: #000000;
+  --cyan-signal: #3ba6f1;
+  --cyan-edge: #3398e1;
+  --sky-wash: #c1e1f7;
+  --soot: #171717;
   --destructive: oklch(0.577 0.245 27.325);
   /* Status colours (not part of the shadcn base palette): positive, attention, informational */
   --success: oklch(0.627 0.194 149.214);
@@ -76,42 +127,48 @@
   --warning-foreground: oklch(0.985 0 0);
   --info: oklch(0.546 0.245 262.881);
   --info-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: #e5e5e5;
+  --input: #d4d4d4;
+  --ring: #3ba6f1;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #3ba6f1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f5f5f5;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #3ba6f1;
   --destructive-foreground: var(--color-red-800);
   --invert: var(--color-zinc-900);
   --invert-foreground: var(--color-zinc-50);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #171717;
+  --foreground: #fafafa;
+  --card: #262626;
+  --card-foreground: #fafafa;
+  --popover: #262626;
+  --popover-foreground: #fafafa;
+  --primary: #3ba6f1;
+  --primary-foreground: #ffffff;
+  --secondary: #404040;
+  --secondary-foreground: #fafafa;
+  --muted: #262626;
+  --muted-foreground: #a3a3a3;
+  --accent: #404040;
+  --accent-foreground: #fafafa;
+  --cyan-signal: #3ba6f1;
+  --cyan-edge: #3398e1;
+  --sky-wash: #c1e1f7;
+  --soot: #171717;
+  --shadow-md: rgba(0, 0, 0, 0.35) 0px 4px 16px 0px;
+  --shadow-subtle: rgba(0, 0, 0, 0.4) 0px 1px 2px 0px;
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.792 0.209 151.711);
   --success-foreground: oklch(0.205 0 0);
@@ -119,22 +176,22 @@
   --warning-foreground: oklch(0.205 0 0);
   --info: oklch(0.707 0.165 254.624);
   --info-foreground: oklch(0.205 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: #404040;
+  --input: #404040;
+  --ring: #3ba6f1;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #171717;
+  --sidebar-foreground: #fafafa;
+  --sidebar-primary: #3ba6f1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #404040;
+  --sidebar-ring: #3ba6f1;
   --destructive-foreground: var(--color-red-600);
   --invert: var(--color-zinc-700);
   --invert-foreground: var(--color-zinc-50);
@@ -199,4 +256,29 @@ html {
 
 .animate-logo-scroll:hover {
   animation-play-state: paused;
+}
+
+/* Seline: table headers as small uppercase stamps; tabs active = cyan dashed underline */
+@layer base {
+  [data-slot="table-header"] th,
+  [data-slot="table-head"] {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+  }
+}
+
+@layer utilities {
+  [data-slot="sidebar-menu-button"][data-active="true"] {
+    background: transparent;
+    color: var(--cyan-edge);
+    box-shadow: inset 0 -1px 0 0 var(--cyan-edge);
+    border-bottom: 1px dashed var(--cyan-edge);
+  }
+  [data-slot="tabs-trigger"][data-state="active"] {
+    background: transparent;
+    color: var(--cyan-edge);
+    box-shadow: inset 0 -1px 0 0 var(--cyan-edge);
+  }
 }

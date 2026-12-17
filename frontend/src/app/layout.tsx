@@ -5,32 +5,18 @@ import '@/app/globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { SidebarConfigProvider } from '@/contexts/sidebar-context'
 import { Toaster } from '@/components/ui/toast'
-import { inter } from '@/lib/fonts'
+import { inter, interTight } from '@/lib/fonts'
 import { SessionExpiryHandler } from './auth/SessionExpiryHandler'
 
 export const metadata: Metadata = {
-  title: 'ShadcnStore - Modern Admin Dashboard Template',
+  title: 'LaunchStack — Project workspace',
   description:
-    'A beautiful and comprehensive admin dashboard template built with React, Next.js, TypeScript, and shadcn/ui. Perfect for building modern web applications.',
-  keywords: [
-    'admin dashboard',
-    'react',
-    'nextjs',
-    'typescript',
-    'shadcn/ui',
-    'tailwind css',
-  ],
+    'Projects, named phases, owned tasks, and a transactional activity trail — computed from real data, implemented in Next.js, Express, and PostgreSQL.',
   openGraph: {
-    title: 'ShadcnStore - Modern Admin Dashboard Template',
+    title: 'LaunchStack — Project workspace',
     description:
-      'A beautiful and comprehensive admin dashboard template built with React, Next.js, TypeScript, and shadcn/ui.',
+      'Projects, named phases, owned tasks, and a transactional activity trail — computed from real data, implemented in Next.js, Express, and PostgreSQL.',
     type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'ShadcnStore - Modern Admin Dashboard Template',
-    description:
-      'A beautiful and comprehensive admin dashboard template built with React, Next.js, TypeScript, and shadcn/ui.',
   },
 }
 
@@ -40,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={cn(inter.variable, 'antialiased')}>
+    <html lang="en" className={cn(inter.variable, interTight.variable, 'antialiased')}>
       <body className={inter.className}>
         <ThemeProvider defaultTheme="system" storageKey="nextjs-ui-theme">
           <SidebarConfigProvider>
