@@ -178,7 +178,7 @@ export function SolutionSection() {
 export function AudienceBand() {
   return (
     <section className="mx-auto w-full max-w-[1200px] px-6 pt-32">
-      <div className="bg-soot text-[#fafaf9] shadow-card rounded-2xl p-8 lg:p-12">
+      <div className="bg-soot text-[#fafafa] shadow-card rounded-2xl p-8 lg:p-12">
         <p className="text-[11px] font-medium tracking-wide uppercase opacity-60">
           Who it&apos;s for
         </p>

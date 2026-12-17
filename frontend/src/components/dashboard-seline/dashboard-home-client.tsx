@@ -128,7 +128,7 @@ export function DashboardHomeClient() {
     { label: "Total tasks", value: summary.total, hint: `across ${projects.length} projects`, labelClass: "text-muted-foreground" },
     { label: "Completed", value: summary.completed, hint: `${summary.total ? Math.round((summary.completed / summary.total) * 100) : 0}% of all work`, labelClass: "text-cyan-signal" },
     { label: "In progress", value: summary.inProgress, hint: "active right now", labelClass: "text-cyan-edge" },
-    { label: "Overdue", value: summary.overdue.length, hint: "needs attention today", labelClass: "text-warm-gray" },
+    { label: "Overdue", value: summary.overdue.length, hint: "needs attention today", labelClass: "text-neutral-gray" },
   ]
 
   return (
