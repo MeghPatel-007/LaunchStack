@@ -29,94 +29,21 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { apiClient } from "@/lib/api/apiClient"
-import { projectServices } from "@/lib/services/projectService"
-
-type SidebarUser = { name: string; email: string; avatar: string }
+import { useSidebarData } from "@/components/use-sidebar-data"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { id } = useParams<{ id: string }>()
   const pathname = usePathname()
   const base = `/dashboard/${id}`
 
-  const [currentUser, setCurrentUser] = React.useState<SidebarUser>({
-    name: "LaunchStack user",
-    email: "",
-    avatar: "",
-  })
-  const [recentProjects, setRecentProjects] = React.useState<
-    { project_id: number; name: string }[]
-  >([])
-  const [fetchedProject, setFetchedProject] = React.useState<{
-    segment: string
-    project_id: number
-    name: string
-  } | null>(null)
-
-  React.useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      try {
-        const me = await apiClient<{ userId: number }>("/auth/me")
-        if (cancelled) return
-        const mine = await projectServices.getAll().catch(() => [])
-        if (!cancelled) setRecentProjects(mine.slice(0, 3))
-        const first = mine[0]
-        if (first) {
-          const members = await projectServices
-            .getMembers(first.project_id)
-            .catch(() => [])
-          const found = members.find((m) => m.user_id === me.userId)
-          if (!cancelled && found) {
-            setCurrentUser({
-              name: found.username,
-              email: found.email,
-              avatar: "",
-            })
-            return
-          }
-        }
-        if (!cancelled) {
-          setCurrentUser({ name: `User ${me.userId}`, email: "", avatar: "" })
-        }
-      } catch {
-        // Keep generic fallback label when /auth/me is unavailable.
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
   const projectMatch = pathname.match(
     /\/dashboard\/[^/]+\/projects\/([^/]+)/
   )
   const projectSegment = projectMatch?.[1]
 
-  React.useEffect(() => {
-    if (!projectSegment || !/^\d+$/.test(projectSegment)) return
-    let cancelled = false
-    projectServices
-      .getById(Number(projectSegment))
-      .then((p) => {
-        if (!cancelled) {
-          setFetchedProject({
-            segment: projectSegment,
-            project_id: p.project_id,
-            name: p.name,
-          })
-        }
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [projectSegment])
+  const { currentUser, recentProjects, apiProject } =
+    useSidebarData(projectSegment)
 
-  const apiProject =
-    fetchedProject && fetchedProject.segment === projectSegment
-      ? fetchedProject
-      : null
   const projectRefId = apiProject ? String(apiProject.project_id) : undefined
   const project = apiProject
   const projectName = apiProject?.name

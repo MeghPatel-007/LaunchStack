@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { Mascot } from "@/components/seline/mascot"
 import { Button } from "@/components/ui/button"
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
@@ -107,7 +108,10 @@ const FAQS = [
 
 export function ProblemSection() {
   return (
-    <section id="problem" className="mx-auto w-full max-w-[1200px] px-6 pt-32">
+    <section id="problem" className="relative mx-auto w-full max-w-[1200px] px-6 pt-32">
+      <div className="absolute top-24 right-6 hidden lg:block" aria-hidden>
+        <Mascot className="text-foreground h-12 w-10 opacity-70" />
+      </div>
       <Eyebrow>The problem</Eyebrow>
       <h2 className="font-display mt-4 max-w-2xl text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
         Good projects fail in the gaps.
@@ -197,7 +201,10 @@ export function AudienceBand() {
 
 export function EvidenceSection() {
   return (
-    <section id="evidence" className="mx-auto w-full max-w-[1200px] px-6 pt-32">
+    <section id="evidence" className="relative mx-auto w-full max-w-[1200px] px-6 pt-32">
+      <div className="absolute top-24 right-6 hidden lg:block" aria-hidden>
+        <Mascot className="text-foreground h-12 w-10 opacity-70" />
+      </div>
       <Eyebrow>The evidence</Eyebrow>
       <h2 className="font-display mt-4 text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
         Built, tested, and in this repo.
