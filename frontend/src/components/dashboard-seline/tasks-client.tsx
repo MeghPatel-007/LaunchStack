@@ -12,17 +12,11 @@ import {
 } from "@/lib/data/load-workspace"
 import { projectServices } from "@/lib/services/projectService"
 import { taskServices } from "@/lib/services/taskService"
-import type { Task, TaskStatus } from "@/types/task"
+import { taskStatusToKind } from "@/lib/badge-utils"
+import type { Task } from "@/types/task"
 import type { ProjectMember } from "@/types/projectMember"
 
 const PAGE_SIZE = 10
-
-function taskBadgeKind(status: TaskStatus): StatusKind {
-  if (status === "Done") return "done"
-  if (status === "In progress" || status === "In review") return "progress"
-  if (status === "To do") return "todo"
-  return "backlog"
-}
 
 export function TasksClient() {
   const [tasks, setTasks] = React.useState<Task[]>([])
@@ -148,14 +142,14 @@ export function TasksClient() {
                   </span>
                   <span>
                     <StatusBadge
-                      kind={taskBadgeKind(t.status)}
+                      kind={taskStatusToKind(t.status)}
                       label={t.status}
                     />
                   </span>
                   <span
                     className={
                       t.priority === "Critical"
-                        ? "text-destructive text-[13px] font-medium"
+                        ? "text-foreground text-[13px] font-medium"
                         : t.priority === "High"
                           ? "text-[13px] font-medium"
                           : "text-muted-foreground text-[13px]"

@@ -31,7 +31,7 @@ export function buildMemberIndex(
 }
 
 /** Local calendar date (YYYY-MM-DD) — due_date values are local dates. */
-export function localTodayKey(now = new Date()): string {
+function localTodayKey(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }

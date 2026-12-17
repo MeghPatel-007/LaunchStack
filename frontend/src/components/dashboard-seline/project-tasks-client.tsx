@@ -3,18 +3,12 @@
 import * as React from "react"
 
 import { Avatar } from "@/components/seline/avatar"
-import { StatusBadge, type StatusKind } from "@/components/seline/status-badge"
+import { StatusBadge } from "@/components/seline/status-badge"
 import { projectServices } from "@/lib/services/projectService"
 import { taskServices } from "@/lib/services/taskService"
+import { taskStatusToKind } from "@/lib/badge-utils"
 import type { ProjectMember } from "@/types/projectMember"
-import type { Task, TaskStatus } from "@/types/task"
-
-function taskBadgeKind(status: TaskStatus): StatusKind {
-  if (status === "Done") return "done"
-  if (status === "In progress" || status === "In review") return "progress"
-  if (status === "To do") return "todo"
-  return "backlog"
-}
+import type { Task } from "@/types/task"
 
 export function ProjectTasksClient({ projectId }: { projectId: number }) {
   const [tasks, setTasks] = React.useState<Task[]>([])
@@ -97,12 +91,12 @@ export function ProjectTasksClient({ projectId }: { projectId: number }) {
                     {t.title}
                   </p>
                   <span>
-                    <StatusBadge kind={taskBadgeKind(t.status)} label={t.status} />
+                    <StatusBadge kind={taskStatusToKind(t.status)} label={t.status} />
                   </span>
                   <span
                     className={
                       t.priority === "Critical"
-                        ? "text-destructive text-[13px] font-medium"
+                        ? "text-foreground text-[13px] font-medium"
                         : t.priority === "High"
                           ? "text-[13px] font-medium"
                           : "text-muted-foreground text-[13px]"

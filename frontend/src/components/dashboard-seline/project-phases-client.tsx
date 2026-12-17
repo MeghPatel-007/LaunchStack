@@ -3,21 +3,10 @@
 import * as React from "react"
 
 import { ProgressBar } from "@/components/seline/progress-bar"
-import { StatusBadge, type StatusKind } from "@/components/seline/status-badge"
+import { StatusBadge } from "@/components/seline/status-badge"
 import { phaseServices } from "@/lib/services/projectPhaseService"
-import type { Phase, PhaseStatus } from "@/types/phase"
-
-function phaseBadge(status: PhaseStatus): { kind: StatusKind; label: string } {
-  if (status === "COMPLETED") return { kind: "done", label: "Completed" }
-  if (status === "IN_PROGRESS") return { kind: "progress", label: "In progress" }
-  return { kind: "pending", label: "Planned" }
-}
-
-function phasePct(status: PhaseStatus): number {
-  if (status === "COMPLETED") return 100
-  if (status === "IN_PROGRESS") return 60
-  return 0
-}
+import { phaseProgress, phaseStatusToKind } from "@/lib/badge-utils"
+import type { Phase } from "@/types/phase"
 
 function formatRange(start: string | null, finish: string | null): string {
   const fmt = (iso: string) =>
@@ -81,8 +70,8 @@ export function ProjectPhasesClient({ projectId }: { projectId: number }) {
       <section className="bg-card shadow-card rounded-[10px] border p-5">
         <div className="flex flex-col">
           {phases.map((phase) => {
-            const b = phaseBadge(phase.status)
-            const pct = phasePct(phase.status)
+            const b = phaseStatusToKind(phase.status)
+            const pct = phaseProgress(phase)
             return (
               <div
                 key={phase.phase_id}

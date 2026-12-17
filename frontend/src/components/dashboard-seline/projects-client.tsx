@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 
 import { AddProjectModal } from "@/components/launchstack/project-modal"
 import { Avatar } from "@/components/seline/avatar"
@@ -19,7 +20,9 @@ function badgeFor(pct: number): { kind: StatusKind; label: string } {
   return { kind: "pending", label: "Planning" }
 }
 
-export function ProjectsClient({ basePath }: { basePath: string }) {
+export function ProjectsClient() {
+  const { id } = useParams<{ id: string }>()
+  const basePath = `/dashboard/${id}`
   const [projects, setProjects] = React.useState<Project[]>([])
   const [statsById, setStatsById] = React.useState<Map<number, ProjectStats>>(
     new Map(),

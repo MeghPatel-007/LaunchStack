@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 
 import { Avatar } from "@/components/seline/avatar"
 import { ProgressBar } from "@/components/seline/progress-bar"
@@ -10,29 +11,11 @@ import { Button } from "@/components/ui/button"
 import { projectServices } from "@/lib/services/projectService"
 import { phaseServices } from "@/lib/services/projectPhaseService"
 import { taskServices } from "@/lib/services/taskService"
-import type { Phase, PhaseStatus } from "@/types/phase"
+import { phaseProgress, phaseStatusToKind, taskStatusToKind } from "@/lib/badge-utils"
+import type { Phase } from "@/types/phase"
 import type { Project } from "@/types/project"
 import type { ProjectMember } from "@/types/projectMember"
-import type { Task, TaskStatus } from "@/types/task"
-
-function phaseBadge(status: PhaseStatus): { kind: StatusKind; label: string } {
-  if (status === "COMPLETED") return { kind: "done", label: "Completed" }
-  if (status === "IN_PROGRESS") return { kind: "progress", label: "In progress" }
-  return { kind: "pending", label: "Planned" }
-}
-
-function phasePct(status: PhaseStatus): number {
-  if (status === "COMPLETED") return 100
-  if (status === "IN_PROGRESS") return 60
-  return 0
-}
-
-function taskBadgeKind(status: TaskStatus): StatusKind {
-  if (status === "Done") return "done"
-  if (status === "In progress" || status === "In review") return "progress"
-  if (status === "To do") return "todo"
-  return "backlog"
-}
+import type { Task } from "@/types/task"
 
 function formatRange(start: string | null, finish: string | null): string {
   const fmt = (iso: string) =>
@@ -51,13 +34,9 @@ const TABS = [
   { label: "Activity", href: "/activity", active: false },
 ] as const
 
-export function ProjectDetailClient({
-  base,
-  projectId,
-}: {
-  base: string
-  projectId: number
-}) {
+export function ProjectDetailClient({ projectId }: { projectId: number }) {
+  const { id } = useParams<{ id: string }>()
+  const base = `/dashboard/${id}`
   const [project, setProject] = React.useState<Project | null>(null)
   const [phases, setPhases] = React.useState<Phase[]>([])
   const [members, setMembers] = React.useState<ProjectMember[]>([])
@@ -172,8 +151,8 @@ export function ProjectDetailClient({
           </div>
           <div className="mt-2 flex flex-col">
             {phases.map((phase) => {
-              const b = phaseBadge(phase.status)
-              const pct = phasePct(phase.status)
+              const b = phaseStatusToKind(phase.status)
+              const pct = phaseProgress(phase)
               return (
                 <div
                   key={phase.phase_id}
@@ -232,7 +211,7 @@ export function ProjectDetailClient({
               <p className="min-w-0 flex-1 truncate text-sm font-medium">
                 {t.title}
               </p>
-              <StatusBadge kind={taskBadgeKind(t.status)} label={t.status} />
+              <StatusBadge kind={taskStatusToKind(t.status)} label={t.status} />
               <span className="text-muted-foreground w-20 shrink-0 text-right text-xs">
                 {t.due_date ?? "—"}
               </span>

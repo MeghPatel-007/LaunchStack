@@ -8,14 +8,12 @@ export default async function ProjectOverviewPage({
 }: {
   params: Promise<{ id: string; projectId: string }>
 }) {
-  const { id, projectId } = await params
+  const { projectId } = await params
   const parsed = parseProjectId(projectId)
 
   if (parsed === null) {
     notFound()
   }
 
-  return (
-    <ProjectDetailClient base={`/dashboard/${id}`} projectId={parsed} />
-  )
+  return <ProjectDetailClient projectId={parsed} />
 }

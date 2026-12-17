@@ -2,10 +2,11 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { ProgressBar } from "@/components/seline/progress-bar"
-import { StatusBadge, type StatusKind } from "@/components/seline/status-badge"
+import { StatusBadge } from "@/components/seline/status-badge"
 import { describeActivityParts, formatActivityTime } from "@/lib/data/activity-label"
 import {
   buildMemberIndex,
@@ -15,24 +16,16 @@ import {
 import { activityServices } from "@/lib/services/activityService"
 import { projectServices } from "@/lib/services/projectService"
 import { taskServices } from "@/lib/services/taskService"
+import { taskStatusToKind } from "@/lib/badge-utils"
 import type { Activity } from "@/types/activity"
 import type { Project, ProjectStats } from "@/types/project"
-import type { Task, TaskStatus } from "@/types/task"
+import type { Task } from "@/types/task"
 
-function taskBadgeKind(status: TaskStatus): StatusKind {
-  if (status === "Done") return "done"
-  if (status === "In progress" || status === "In review") return "progress"
-  if (status === "To do") return "todo"
-  return "backlog"
-}
-
-export function DashboardHomeClient({
-  base,
-  userId,
-}: {
-  base: string
-  userId: number
-}) {
+export function DashboardHomeClient() {
+  const { id } = useParams<{ id: string }>()
+  const base = `/dashboard/${id}`
+  const parsedUserId = Number(id)
+  const userId = Number.isInteger(parsedUserId) ? parsedUserId : 0
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [projects, setProjects] = React.useState<Project[]>([])
@@ -133,9 +126,9 @@ export function DashboardHomeClient({
 
   const stats = [
     { label: "Total tasks", value: summary.total, hint: `across ${projects.length} projects`, labelClass: "text-muted-foreground" },
-    { label: "Completed", value: summary.completed, hint: `${summary.total ? Math.round((summary.completed / summary.total) * 100) : 0}% of all work`, labelClass: "text-success" },
+    { label: "Completed", value: summary.completed, hint: `${summary.total ? Math.round((summary.completed / summary.total) * 100) : 0}% of all work`, labelClass: "text-cyan-signal" },
     { label: "In progress", value: summary.inProgress, hint: "active right now", labelClass: "text-cyan-edge" },
-    { label: "Overdue", value: summary.overdue.length, hint: "needs attention today", labelClass: "text-destructive" },
+    { label: "Overdue", value: summary.overdue.length, hint: "needs attention today", labelClass: "text-warm-gray" },
   ]
 
   return (
@@ -232,7 +225,7 @@ export function DashboardHomeClient({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
-                  <StatusBadge kind={taskBadgeKind(t.status)} label={t.status} />
+                  <StatusBadge kind={taskStatusToKind(t.status)} label={t.status} />
                   <span className="text-muted-foreground text-xs">
                     {t.due_date ?? "—"}
                   </span>

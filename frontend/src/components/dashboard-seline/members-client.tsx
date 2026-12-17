@@ -5,6 +5,7 @@ import * as React from "react"
 import { Avatar } from "@/components/seline/avatar"
 import { StatusBadge } from "@/components/seline/status-badge"
 import { buildMemberIndex, settlePerProject } from "@/lib/data/load-workspace"
+import { memberRoleToKind } from "@/lib/badge-utils"
 import { projectServices } from "@/lib/services/projectService"
 
 export function MembersClient() {
@@ -82,8 +83,7 @@ export function MembersClient() {
                 </p>
               </div>
               <StatusBadge
-                kind={m.role === "OWNER" ? "done" : "backlog"}
-                label={m.role === "OWNER" ? "Owner" : "Member"}
+                {...memberRoleToKind(m.role)}
               />
             </div>
           ))}
