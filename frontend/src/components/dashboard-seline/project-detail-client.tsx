@@ -11,21 +11,12 @@ import { Button } from "@/components/ui/button"
 import { projectServices } from "@/lib/services/projectService"
 import { phaseServices } from "@/lib/services/projectPhaseService"
 import { taskServices } from "@/lib/services/taskService"
+import { formatDateTime, formatDateOnly } from "@/lib/format-date"
 import { phaseProgress, phaseStatusToKind, taskStatusToKind } from "@/lib/badge-utils"
 import type { Phase } from "@/types/phase"
 import type { Project } from "@/types/project"
 import type { ProjectMember } from "@/types/projectMember"
 import type { Task } from "@/types/task"
-
-function formatRange(start: string | null, finish: string | null): string {
-  const fmt = (iso: string) =>
-    new Date(iso)
-      .toLocaleDateString("en-US", { month: "short", day: "2-digit" })
-      .toUpperCase()
-  if (start && finish) return `${fmt(start)} — ${fmt(finish)}`
-  if (start) return `Started ${fmt(start)}`
-  return "Not started"
-}
 
 const TABS = [
   { label: "Overview", href: "", active: true },
@@ -41,6 +32,7 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
   const [phases, setPhases] = React.useState<Phase[]>([])
   const [members, setMembers] = React.useState<ProjectMember[]>([])
   const [tasks, setTasks] = React.useState<Task[]>([])
+  const [allTasks, setAllTasks] = React.useState<Task[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -58,6 +50,7 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
         setProject(p)
         setPhases(ph)
         setMembers(mem)
+        setAllTasks(tsk)
         setTasks(tsk.slice(0, 4))
       } catch (err) {
         if (!cancelled) {
@@ -98,8 +91,8 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
         : { kind: "pending" as StatusKind, label: "Planning" }
 
   return (
-    <div className="space-y-6 px-6 pt-2 pb-8 lg:px-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-10 px-6 pt-4 pb-12 lg:px-8">
+      <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-display truncate text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
@@ -119,6 +112,7 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
         >
           New task
         </Button>
+
       </div>
 
       <nav
@@ -142,17 +136,25 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
       </nav>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
-        <section className="bg-card shadow-card rounded-[10px] border p-5">
+        <section className="bg-card shadow-card rounded-[10px] border p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-medium">Progress overview</h2>
+            <h2 className="font-display text-[20px] leading-[1.2] font-normal tracking-[-0.1px]">Progress overview</h2>
             <span className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
-              Overall — {overall}%
+              Overall: {overall}%
             </span>
           </div>
           <div className="mt-2 flex flex-col">
             {phases.map((phase) => {
               const b = phaseStatusToKind(phase.status)
-              const pct = phaseProgress(phase)
+              const pct = phaseProgress(phase.status)
+              const phaseTasks = allTasks.filter((t) => t.phase_id === phase.phase_id)
+              const done = phaseTasks.filter((t) => t.status === "Done").length
+              const timing = [
+                phase.deadline ? `Deadline ${formatDateOnly(phase.deadline)}` : null,
+                phase.updated_at ? `Updated ${formatDateTime(phase.updated_at)}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
               return (
                 <div
                   key={phase.phase_id}
@@ -162,10 +164,20 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
                     <p className="truncate text-sm font-medium">{phase.name}</p>
                     <StatusBadge kind={b.kind} label={b.label} />
                   </div>
-                  <ProgressBar pct={pct} className="mt-3" />
-                  <p className="text-muted-foreground mt-2 text-xs uppercase">
-                    {formatRange(phase.start_time, phase.finished_time)}
-                  </p>
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <p className="text-[11px] font-medium tracking-wide uppercase text-muted-foreground">
+                      Phase progress
+                    </p>
+                    <p className="text-xs font-medium">
+                      {done} of {phaseTasks.length} tasks done · {pct}%
+                    </p>
+                  </div>
+                  <ProgressBar pct={pct} className="mt-2" />
+                  {timing ? (
+                    <p className="text-muted-foreground mt-2 text-xs uppercase">
+                      {timing}
+                    </p>
+                  ) : null}
                 </div>
               )
             })}
@@ -177,8 +189,8 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
           </div>
         </section>
 
-        <section className="bg-card shadow-card rounded-[10px] border p-5">
-          <h2 className="text-base font-medium">Team</h2>
+        <section className="bg-card shadow-card rounded-[10px] border p-6">
+          <h2 className="font-display text-[20px] leading-[1.2] font-normal tracking-[-0.1px]">Team</h2>
           <div className="mt-3 flex flex-col">
             {members.map((m) => (
               <div key={m.user_id} className="flex items-center gap-3 py-2.5">
@@ -200,8 +212,8 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
         </section>
       </div>
 
-      <section className="bg-card shadow-card rounded-[10px] border p-5">
-        <h2 className="text-base font-medium">Task list</h2>
+      <section className="bg-card shadow-card rounded-[10px] border p-6">
+        <h2 className="font-display text-[20px] leading-[1.2] font-normal tracking-[-0.1px]">Task list</h2>
         <div className="mt-2 flex flex-col">
           {tasks.map((t) => (
             <div
@@ -212,9 +224,11 @@ export function ProjectDetailClient({ projectId }: { projectId: number }) {
                 {t.title}
               </p>
               <StatusBadge kind={taskStatusToKind(t.status)} label={t.status} />
-              <span className="text-muted-foreground w-20 shrink-0 text-right text-xs">
-                {t.due_date ?? "—"}
-              </span>
+              {t.due_date ? (
+                <span className="text-muted-foreground w-20 shrink-0 text-right text-xs">
+                  {formatDateOnly(t.due_date)}
+                </span>
+              ) : null}
             </div>
           ))}
           {tasks.length === 0 ? (
