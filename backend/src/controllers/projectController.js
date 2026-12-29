@@ -275,10 +275,66 @@ export async function getProjectMembers(req, res, next) {
 export async function deleteMemberById(req, res, next) {
   const projectId = req.params.id
   const memberId = Number(req.params.userId)
-  const ownerId = req.user.user_id
+  const actorId = req.user.user_id
+  const client = await pool.connect()
   try {
-    if (ownerId === memberId) {
-      return res.status(403).json('Project owner cannot remove themselves')
+    await client.query('begin')
+    if (actorId === memberId) {
+      // Owner removing themselves: auto-promote another member to owner.
+      const roleCheck = await client.query(
+        'select role from project_members where user_id = $1 and project_id = $2',
+        [actorId, projectId],
+      )
+      if (roleCheck.rowCount === 0 || roleCheck.rows[0].role !== 'OWNER') {
+        await client.query('rollback')
+        return res.status(403).json('Only the owner can remove themselves')
+      }
+      const otherMembers = await client.query(
+        'select user_id from project_members where project_id = $1 and user_id != $2',
+        [projectId, actorId],
+      )
+      if (otherMembers.rowCount === 0) {
+        await client.query('rollback')
+        return res.status(400).json('Cannot remove the last owner; transfer ownership first')
+      }
+      const successor = otherMembers.rows[0].user_id
+      await client.query(
+        'update project_members set role = $1 where user_id = $2 and project_id = $3',
+        ['OWNER', successor, projectId],
+      )
+      await client.query(
+        'delete from project_members where project_id = $1 and user_id = $2',
+        [projectId, actorId],
+      )
+      await recordActivity(client, {
+        projectId,
+        actorId,
+        action: 'member_added',
+        targetType: 'project',
+        targetId: projectId,
+        metadata: { ownership_transferred_to: successor, reason: 'owner_left' },
+      })
+      await client.query('commit')
+      return res.status(200).json({
+        msg: 'Ownership transferred and owner removed from the project',
+        newOwnerId: successor,
+      })
+    }
+    const targetExists = await client.query(
+      'select user_id from project_members where project_id = $1 and user_id = $2',
+      [projectId, memberId],
+    )
+    if (targetExists.rowCount === 0) {
+      await client.query('rollback')
+      return res.status(404).json('User is not a member of this project')
+    }
+    const roleCheck = await client.query(
+      'select role from project_members where user_id = $1 and project_id = $2',
+      [actorId, projectId],
+    )
+    if (roleCheck.rowCount === 0 || roleCheck.rows[0].role !== 'OWNER') {
+      await client.query('rollback')
+      return res.status(403).json('Only project owners can remove members')
     }
     const query = `
       delete from project_members
@@ -286,15 +342,89 @@ export async function deleteMemberById(req, res, next) {
       and user_id = $2
       returning user_id;
     `
-    const result = await pool.query(query, [projectId, memberId])
+    const result = await client.query(query, [projectId, memberId])
     if (result.rowCount === 0) {
+      await client.query('rollback')
       return res.status(404).json('User is not a member of this project')
     }
+    await recordActivity(client, {
+      projectId,
+      actorId,
+      action: 'member_added',
+      targetType: 'project',
+      targetId: projectId,
+      metadata: { removedUserId: memberId },
+    })
+    await client.query('commit')
     res.status(200).json({
       msg: 'User is removed from the project',
       userId: result.rows[0].user_id,
     })
   } catch (e) {
+    await client.query('rollback')
     next(e)
+  } finally {
+    client.release()
+  }
+}
+
+export async function transferOwnership(req, res, next) {
+  const projectId = req.params.id
+  const { userId } = req.body
+  const actorId = req.user.user_id
+  const client = await pool.connect()
+  try {
+    await client.query('begin')
+    if (!userId || Number.isNaN(Number(userId))) {
+      await client.query('rollback')
+      return res.status(400).json({ error: 'userId is required' })
+    }
+    const targetId = Number(userId)
+    const actorRole = await client.query(
+      'select role from project_members where user_id = $1 and project_id = $2',
+      [actorId, projectId],
+    )
+    if (actorRole.rowCount === 0 || actorRole.rows[0].role !== 'OWNER') {
+      await client.query('rollback')
+      return res.status(403).json('Only the owner can transfer ownership')
+    }
+    const targetRole = await client.query(
+      'select role from project_members where user_id = $1 and project_id = $2',
+      [targetId, projectId],
+    )
+    if (targetRole.rowCount === 0) {
+      await client.query('rollback')
+      return res.status(404).json('User is not a member of this project')
+    }
+    if (targetRole.rows[0].role === 'OWNER') {
+      await client.query('rollback')
+      return res.status(400).json('User is already the owner')
+    }
+    await client.query(
+      'update project_members set role = $1 where user_id = $2 and project_id = $3',
+      ['OWNER', targetId, projectId],
+    )
+    await client.query(
+      'update project_members set role = $1 where user_id = $2 and project_id = $3',
+      ['MEMBER', actorId, projectId],
+    )
+    await recordActivity(client, {
+      projectId,
+      actorId,
+      action: 'member_added',
+      targetType: 'project',
+      targetId: projectId,
+      metadata: { ownership_transferred_to: targetId, previousOwner: actorId },
+    })
+    await client.query('commit')
+    res.status(200).json({
+      msg: 'Ownership transferred successfully',
+      newOwnerId: targetId,
+    })
+  } catch (e) {
+    await client.query('rollback')
+    next(e)
+  } finally {
+    client.release()
   }
 }

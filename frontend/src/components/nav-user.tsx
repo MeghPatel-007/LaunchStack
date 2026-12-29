@@ -5,7 +5,6 @@ import {
   CircleUser,
   EllipsisVertical,
   LogOut,
-  Palette,
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -98,13 +97,6 @@ export function NavUser({
               >
                 <CircleUser />
                 Account
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="cursor-pointer"
-                render={<Link href={`${base}/settings/appearance`} />}
-              >
-                <Palette />
-                Appearance
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer"

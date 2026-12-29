@@ -8,8 +8,9 @@ import {
   FolderKanban,
   Users,
   Activity,
-  Shield,
-  AlertTriangle,
+  BellDot,
+  CircleUser,
+  HelpCircle,
   type LucideIcon,
 } from "lucide-react"
 
@@ -41,8 +42,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
   const router = useRouter()
   const { id } = useParams<{ id: string }>()
   const base = `/dashboard/${id}`
-  const href = (url: string) =>
-    url === "" ? base : url.startsWith("/") ? url : `${base}/${url}`
+  const href = (url: string) => (url === "" ? base : `${base}/${url}`)
 
   const searchItems: SearchItem[] = [
     {
@@ -55,56 +55,9 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
     { title: "Tasks", url: "tasks", group: "Workspace", icon: CheckSquare },
     { title: "Members", url: "members", group: "Workspace", icon: Users },
     { title: "Activity", url: "activity", group: "Workspace", icon: Activity },
-
-    {
-      title: "Sign In",
-      url: "/auth/sign-in",
-      group: "Auth Pages",
-      icon: Shield,
-    },
-    {
-      title: "Sign Up",
-      url: "/auth/sign-up",
-      group: "Auth Pages",
-      icon: Shield,
-    },
-    {
-      title: "Forgot Password",
-      url: "/auth/forgot-password",
-      group: "Auth Pages",
-      icon: Shield,
-    },
-
-    {
-      title: "Unauthorized",
-      url: "/auth/errors/unauthorized",
-      group: "Errors",
-      icon: AlertTriangle,
-    },
-    {
-      title: "Forbidden",
-      url: "/auth/errors/forbidden",
-      group: "Errors",
-      icon: AlertTriangle,
-    },
-    {
-      title: "Not Found",
-      url: "/auth/errors/not-found",
-      group: "Errors",
-      icon: AlertTriangle,
-    },
-    {
-      title: "Internal Server Error",
-      url: "/auth/errors/internal-server-error",
-      group: "Errors",
-      icon: AlertTriangle,
-    },
-    {
-      title: "Under Maintenance",
-      url: "/auth/errors/under-maintenance",
-      group: "Errors",
-      icon: AlertTriangle,
-    },
+    { title: "Account settings", url: "settings/account", group: "Workspace", icon: CircleUser },
+    { title: "Notifications", url: "settings/notifications", group: "Workspace", icon: BellDot },
+    { title: "Help", url: "help", group: "Workspace", icon: HelpCircle },
   ]
 
   const groupedItems = searchItems.reduce(

@@ -161,7 +161,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">LaunchStack</span>
                   <span className="text-muted-foreground truncate text-xs">
-                    Acme workspace
+                    Workspace
                   </span>
                 </div>
               </SidebarMenuButton>
@@ -227,9 +227,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 },
                 {
                   title: "Help",
-                  url: "",
+                  url: `${base}/help`,
                   icon: HelpCircle,
-                  disabled: true,
+                  isActive: pathname.startsWith(`${base}/help`),
                 },
               ]}
             />
