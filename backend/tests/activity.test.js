@@ -38,6 +38,14 @@ async function setupOwner(projectOverrides) {
   return { owner, cookie, projectId }
 }
 
+async function setupMember(projectId, ownerCookie) {
+  const member = await registerUser()
+  createdEmails.push(member.email)
+  await addMember(ownerCookie, projectId, member.userId)
+  const cookie = await loginCookie(member.email, member.password)
+  return { ...member, cookie }
+}
+
 async function activitiesFor(cookie, projectId, query = {}) {
   const response = await request(app)
     .get('/activities')
@@ -127,7 +135,7 @@ test('POST /projects/:projectId/tasks - creates a task_created activity', async 
     .post(`/projects/${projectId}/tasks`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send({ title: 'Design dashboard', status: 'Backlog', priority: 'Medium' })
+    .send({ title: 'Design dashboard', status: 'Under Work', priority: 'Medium' })
   assert.equal(response.status, 201)
   const taskId = response.body.task.task_id
 
@@ -150,7 +158,7 @@ test('PUT /tasks/:id - creates a task_assigned activity when assignee is set', a
     .post(`/projects/${projectId}/tasks`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send({ title: 'Task', status: 'Backlog', priority: 'Medium' })
+    .send({ title: 'Task', status: 'Under Work', priority: 'Medium' })
   assert.equal(post.status, 201)
   const taskId = post.body.task.task_id
 
@@ -166,38 +174,43 @@ test('PUT /tasks/:id - creates a task_assigned activity when assignee is set', a
   assert.ok(assigned, 'expected a task_assigned activity')
   assert.equal(assigned.target_type, 'task')
   assert.equal(assigned.target_id, taskId)
-  assert.deepEqual(assigned.metadata, { assignee_id: member.userId })
+  assert.deepEqual(assigned.metadata, {
+    assignee_id: member.userId,
+    phase_id: null,
+  })
 })
 
-test('PUT /tasks/:id - creates a task_status_changed activity on status change', async () => {
+test('PUT /tasks/:id - creates a task_status_changed activity on review transitions', async () => {
   const { cookie, projectId } = await setupOwner()
+  const member = await setupMember(projectId, cookie)
 
   const post = await request(app)
     .post(`/projects/${projectId}/tasks`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send({ title: 'Task', status: 'To do', priority: 'Medium' })
+    .send({ title: 'Task', status: 'Under Work', priority: 'Medium', assignee_id: member.userId })
   assert.equal(post.status, 201)
   const taskId = post.body.task.task_id
 
-  const response = await request(app)
+  // Member submits for review: Under Work -> Under Review.
+  const submit = await request(app)
     .put(`/tasks/${taskId}`)
-    .set('Cookie', cookie)
+    .set('Cookie', member.cookie)
     .set('Origin', ORIGIN)
-    .send({ status: 'In progress' })
-  assert.equal(response.status, 200)
+    .send({ status: 'Under Review' })
+  assert.equal(submit.status, 200)
 
   const activities = await activitiesFor(cookie, projectId)
   const changed = activities.body.activities.find((a) => a.action === 'task_status_changed')
   assert.ok(changed, 'expected a task_status_changed activity')
-  assert.deepEqual(changed.metadata, { oldStatus: 'To do', newStatus: 'In progress' })
+  assert.deepEqual(changed.metadata, { oldStatus: 'Under Work', newStatus: 'Under Review', phase_id: null })
 })
 
 test('POST /projects/:projectId/phases - then PUT /phases/:id creates a phase_changed activity', async () => {
   const { cookie, projectId } = await setupOwner()
 
   const phase = await createPhase(cookie, projectId)
-  assert.equal(phase.status, 'NOT_STARTED')
+  assert.equal(phase.status, 'IN_PROGRESS')
 
   const response = await request(app)
     .put(`/phases/${phase.phase_id}`)
@@ -206,10 +219,8 @@ test('POST /projects/:projectId/phases - then PUT /phases/:id creates a phase_ch
     .send({
       name: 'Discovery',
       description: 'Learn the domain',
-      status: 'IN_PROGRESS',
       position: 1,
-      start_time: '2026-12-13T10:00:00Z',
-      finished_time: null,
+      deadline: '2026-12-20',
     })
   assert.equal(response.status, 200)
 
@@ -218,7 +229,7 @@ test('POST /projects/:projectId/phases - then PUT /phases/:id creates a phase_ch
   assert.ok(phaseChanged, 'expected a phase_changed activity')
   assert.equal(phaseChanged.target_type, 'phase')
   assert.equal(phaseChanged.target_id, phase.phase_id)
-  assert.equal(phaseChanged.metadata.status, 'IN_PROGRESS')
+  assert.equal(phaseChanged.metadata.name, 'Discovery')
 })
 
 test('GET /activities - paginates results', async () => {
@@ -230,7 +241,7 @@ test('GET /activities - paginates results', async () => {
       .post(`/projects/${projectId}/tasks`)
       .set('Cookie', cookie)
       .set('Origin', ORIGIN)
-      .send({ title: `Task ${i}`, status: 'Backlog', priority: 'Medium' })
+      .send({ title: `Task ${i}`, status: 'Under Work', priority: 'Medium' })
   }
 
   const first = await activitiesFor(cookie, projectId, { page: 1, limit: 2 })
@@ -257,12 +268,12 @@ test('GET /activities - orders activities newest first', async () => {
     .post(`/projects/${projectId}/tasks`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send({ title: 'First task', status: 'Backlog', priority: 'Medium' })
+    .send({ title: 'First task', status: 'Under Work', priority: 'Medium' })
   await request(app)
     .post(`/projects/${projectId}/tasks`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send({ title: 'Second task', status: 'Backlog', priority: 'Medium' })
+    .send({ title: 'Second task', status: 'Under Work', priority: 'Medium' })
 
   const activities = await activitiesFor(cookie, projectId)
   assert.equal(activities.body.activities.length, 3)
@@ -281,7 +292,7 @@ test('GET /activities - scoped to project only', async () => {
     .post(`/projects/${projectA}/tasks`)
     .set('Cookie', ownerA)
     .set('Origin', ORIGIN)
-    .send({ title: 'Task A', status: 'Backlog', priority: 'Medium' })
+    .send({ title: 'Task A', status: 'Under Work', priority: 'Medium' })
 
   const activities = await activitiesFor(ownerB, projectB)
   assert.equal(activities.status, 200)

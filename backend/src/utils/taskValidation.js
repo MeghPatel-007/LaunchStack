@@ -1,14 +1,13 @@
-const VALID_STATUSES = ['Backlog', 'To do', 'In progress', 'In review', 'Done']
+const VALID_STATUSES = ['Under Work', 'Under Review', 'Done']
 const VALID_PRIORITIES = ['Low', 'Medium', 'High', 'Critical']
 
-// Lifecycle: a task may only move to an adjacent allowed status. Done can be
-// reopened to Backlog. Anything else is a deliberate error.
+// Lifecycle: a task moves through the review flow only.
+// Under Work -> Under Review (submit for review)
+// Under Review -> Done (approve) or Under Work (reject/rework)
 const ALLOWED_TRANSITIONS = {
-  Backlog: ['To do'],
-  'To do': ['In progress', 'Done'],
-  'In progress': ['In review', 'Done'],
-  'In review': ['Done'],
-  Done: ['Backlog'],
+  'Under Work': ['Under Review'],
+  'Under Review': ['Done', 'Under Work'],
+  Done: [],
 }
 
 export function validateTaskStatus(status) {

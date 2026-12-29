@@ -80,8 +80,8 @@ export async function createPhase(cookie, projectId, overrides = {}) {
     .send({
       name: 'Test Phase',
       description: 'Phase description',
-      status: 'NOT_STARTED',
       position: 1,
+      tasks: [{ title: 'Seed task' }],
       ...overrides,
     })
 

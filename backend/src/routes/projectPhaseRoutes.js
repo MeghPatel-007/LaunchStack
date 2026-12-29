@@ -1,5 +1,6 @@
 import express from 'express'
 import {
+  completePhase,
   createPhase,
   deletePhaseById,
   getPhaseById,
@@ -25,7 +26,7 @@ projectPhaseRouter.post(
   '/projects/:projectId/phases',
   validateId('projectId'),
   requireProjectPhaseOwner,
-  validateRequiredStrings(['name', 'status']),
+  validateRequiredStrings(['name']),
   validatePositiveInteger(['position']),
   validateOptionalStrings(['description']),
   createPhase,
@@ -49,10 +50,17 @@ projectPhaseRouter.put(
   '/phases/:id',
   validateId('id'),
   requirePhaseOwner,
-  validateRequiredStrings(['name', 'status']),
+  validateRequiredStrings(['name']),
   validatePositiveInteger(['position']),
-  validateOptionalStrings(['description']),
+  validateOptionalStrings(['description', 'deadline']),
   putPhaseById,
+)
+
+projectPhaseRouter.put(
+  '/phases/:id/complete',
+  validateId('id'),
+  requirePhaseOwner,
+  completePhase,
 )
 
 projectPhaseRouter.delete(

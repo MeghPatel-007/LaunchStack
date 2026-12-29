@@ -91,9 +91,66 @@ export async function login(req, res, next) {
 }
 
 export async function getCurrentUser(req, res, next) {
-  return res.status(200).json({
-    userId: req.user.user_id,
-  })
+  try {
+    const result = await pool.query(
+      'select user_id, username, email, created_at from users where user_id = $1',
+      [req.user.user_id],
+    )
+    if (result.rowCount === 0) {
+      return res.status(404).json('User does not exist')
+    }
+    const user = result.rows[0]
+    return res.status(200).json({
+      userId: user.user_id,
+      username: user.username,
+      email: user.email,
+      created_at: user.created_at,
+    })
+  } catch (e) {
+    next(e)
+  }
+}
+
+export async function updateCurrentUser(req, res, next) {
+  const { username, email } = req.body
+  try {
+    if (
+      typeof username !== 'string' ||
+      username.trim() === '' ||
+      typeof email !== 'string' ||
+      email.trim() === ''
+    ) {
+      return res.status(400).json('Username and email are required')
+    }
+    const emailFormat = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
+    if (!emailFormat.test(email.trim())) {
+      return res.status(400).json('Invalid Email Format')
+    }
+    const validEmail = email.toLowerCase().trim()
+    const duplicate = await pool.query(
+      'select user_id from users where email = $1 and user_id != $2',
+      [validEmail, req.user.user_id],
+    )
+    if (duplicate.rowCount > 0) {
+      return res.status(409).json('Email already exists')
+    }
+    const result = await pool.query(
+      `update users set username = $1, email = $2, updated_at = current_timestamp
+       where user_id = $3
+       returning user_id, username, email, created_at`,
+      [username.trim(), validEmail, req.user.user_id],
+    )
+    const user = result.rows[0]
+    return res.status(200).json({
+      msg: 'Profile updated successfully',
+      userId: user.user_id,
+      username: user.username,
+      email: user.email,
+      created_at: user.created_at,
+    })
+  } catch (e) {
+    next(e)
+  }
 }
 
 export async function logout(req, res, next) {

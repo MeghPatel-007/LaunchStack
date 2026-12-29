@@ -48,7 +48,7 @@ async function setupMember(projectId, ownerCookie) {
 function taskBody(overrides = {}) {
   return {
     title: 'Design the dashboard',
-    status: 'Backlog',
+    status: 'Under Work',
     priority: 'Medium',
     ...overrides,
   }
@@ -90,7 +90,7 @@ test('POST /projects/:projectId/tasks - creates a task as a project member', asy
   assert.equal(response.body.msg, 'Task is created successfully')
   assert.equal(response.body.task.project_id, projectId)
   assert.equal(response.body.task.title, 'Design the dashboard')
-  assert.equal(response.body.task.status, 'Backlog')
+  assert.equal(response.body.task.status, 'Under Work')
   assert.equal(response.body.task.priority, 'Medium')
   assert.equal(response.body.task.assignee_id, null)
   assert.equal(response.body.task.due_date, null)
@@ -102,7 +102,7 @@ test('POST /projects/:projectId/tasks - creates a task as a project member', asy
   )
   assert.deepEqual(stored.rows[0], {
     title: 'Design the dashboard',
-    status: 'Backlog',
+    status: 'Under Work',
     priority: 'Medium',
     assignee_id: null,
     due_date: null,
@@ -119,7 +119,7 @@ test('POST /projects/:projectId/tasks - accepts status, priority, assignee and d
     .set('Origin', ORIGIN)
     .send(
       taskBody({
-        status: 'In progress',
+        status: 'Under Work',
         priority: 'High',
         assignee_id: member.userId,
         due_date: '2026-12-20',
@@ -127,7 +127,7 @@ test('POST /projects/:projectId/tasks - accepts status, priority, assignee and d
     )
 
   assert.equal(response.status, 201)
-  assert.equal(response.body.task.status, 'In progress')
+  assert.equal(response.body.task.status, 'Under Work')
   assert.equal(response.body.task.priority, 'High')
   assert.equal(response.body.task.assignee_id, member.userId)
   assert.ok(response.body.task.due_date, 'due date should be stored')
@@ -144,7 +144,7 @@ test('POST /projects/:projectId/tasks - rejects invalid body, status, priority, 
   createdEmails.push(outsider.email)
 
   const cases = [
-    [{ title: undefined, status: 'Backlog' }, 'title is required and must be a non-empty string'],
+    [{ title: undefined, status: 'Under Work' }, 'title is required and must be a non-empty string'],
     [{ title: '   ' }, 'title is required and must be a non-empty string'],
     [{ title: 42 }, 'title is required and must be a non-empty string'],
     [{ title: 'x', status: 'Archived' }, 'Invalid Task status'],
@@ -289,7 +289,7 @@ test('PUT /tasks/:id - updates a task as a project member', async () => {
     .post(`/projects/${projectId}/tasks`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send(taskBody({ status: 'To do' }))
+    .send(taskBody({ status: 'Under Work' }))
 
   const response = await request(app)
     .put(`/tasks/${task.body.task.task_id}`)
@@ -297,14 +297,13 @@ test('PUT /tasks/:id - updates a task as a project member', async () => {
     .set('Origin', ORIGIN)
     .send({
       title: '  Build the dashboard  ',
-      status: 'In progress',
       priority: 'Critical',
     })
 
   assert.equal(response.status, 200)
   assert.equal(response.body.msg, 'Task is updated successfully')
   assert.equal(response.body.task.title, 'Build the dashboard')
-  assert.equal(response.body.task.status, 'In progress')
+  assert.equal(response.body.task.status, 'Under Work')
   assert.equal(response.body.task.priority, 'Critical')
 
   const stored = await pool.query(
@@ -313,7 +312,7 @@ test('PUT /tasks/:id - updates a task as a project member', async () => {
   )
   assert.deepEqual(stored.rows[0], {
     title: 'Build the dashboard',
-    status: 'In progress',
+    status: 'Under Work',
     priority: 'Critical',
   })
 })
@@ -340,90 +339,121 @@ test('PUT /tasks/:id - clears assignee and due date as a project member', async 
   assert.equal(response.body.task.due_date, null)
 })
 
-test('PUT /tasks/:id - enforces status transition rules with deliberate errors', async () => {
-  const { cookie, projectId } = await setupOwner()
+test('PUT /tasks/:id - review workflow: member submits for review, owner approves or rejects', async () => {
+  const { cookie, projectId, owner } = await setupOwner()
+  const member = await setupMember(projectId, cookie)
 
+  // Owner creates a task assigned to the member.
+  const created = await request(app)
+    .post(`/projects/${projectId}/tasks`)
+    .set('Cookie', cookie)
+    .set('Origin', ORIGIN)
+    .send(taskBody({ status: 'Under Work', assignee_id: member.userId }))
+  assert.equal(created.status, 201)
+  const taskId = created.body.task.task_id
+
+  // A non-assignee member cannot submit for review.
+  const outsider = await registerUser()
+  createdEmails.push(outsider.email)
+  await addMember(cookie, projectId, outsider.userId)
+  const outsiderCookie = await loginCookie(outsider.email, outsider.password)
+  const asOutsider = await request(app)
+    .put(`/tasks/${taskId}`)
+    .set('Cookie', outsiderCookie)
+    .set('Origin', ORIGIN)
+    .send({ status: 'Under Review' })
+  assert.equal(asOutsider.status, 403)
+
+  // The assignee submits the task for review (To do -> In review).
+  const submit = await request(app)
+    .put(`/tasks/${taskId}`)
+    .set('Cookie', member.cookie)
+    .set('Origin', ORIGIN)
+    .send({ status: 'Under Review' })
+  assert.equal(submit.status, 200)
+  assert.equal(submit.body.task.status, 'Under Review')
+
+  // The owner cannot jump straight from Backlog to Done.
   const backlog = await request(app)
     .post(`/projects/${projectId}/tasks`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send(taskBody({ status: 'Backlog' }))
-
-  const validTransitions = [
-    [`/tasks/${backlog.body.task.task_id}`, { status: 'To do' }],
-  ]
-  for (const [path, body] of validTransitions) {
-    const response = await request(app)
-      .put(path)
-      .set('Cookie', cookie)
-      .set('Origin', ORIGIN)
-      .send(body)
-    assert.equal(response.status, 200, `expected ${JSON.stringify(body)} to be allowed`)
-    assert.equal(response.body.task.status, body.status)
-  }
-
-  const todo = await request(app)
-    .post(`/projects/${projectId}/tasks`)
-    .set('Cookie', cookie)
-    .set('Origin', ORIGIN)
-    .send(taskBody({ status: 'To do' }))
-  const todoId = todo.body.task.task_id
-
-  const inProgress = await request(app)
-    .put(`/tasks/${todoId}`)
-    .set('Cookie', cookie)
-    .set('Origin', ORIGIN)
-    .send({ status: 'In progress' })
-  assert.equal(inProgress.status, 200)
-
-  const done = await request(app)
-    .put(`/tasks/${todoId}`)
+    .send(taskBody({ status: 'Under Work' }))
+  const backlogId = backlog.body.task.task_id
+  const directDone = await request(app)
+    .put(`/tasks/${backlogId}`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
     .send({ status: 'Done' })
-  assert.equal(done.status, 200)
+  assert.equal(directDone.status, 400)
+  assert.equal(directDone.body.error, 'Only tasks in Under Review can be approved or rejected')
 
-  const reopen = await request(app)
-    .put(`/tasks/${todoId}`)
+  // Owner approves (In review -> Done).
+  const approve = await request(app)
+    .put(`/tasks/${taskId}`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send({ status: 'Backlog' })
-  assert.equal(reopen.status, 200)
-})
+    .send({ status: 'Done' })
+  assert.equal(approve.status, 200)
+  assert.equal(approve.body.task.status, 'Done')
 
-test('PUT /tasks/:id - rejects invalid status transitions', async () => {
-  const { cookie, projectId } = await setupOwner()
-
-  const backlog = await request(app)
+  // Re-open: create another task, owner rejects (In review -> Backlog) with feedback.
+  const second = await request(app)
     .post(`/projects/${projectId}/tasks`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send(taskBody({ status: 'Backlog' }))
-  const backlogId = backlog.body.task.task_id
+    .send(taskBody({ status: 'Under Work', assignee_id: member.userId }))
+  assert.equal(second.status, 201)
+  const secondId = second.body.task.task_id
+  await request(app)
+    .put(`/tasks/${secondId}`)
+    .set('Cookie', member.cookie)
+    .set('Origin', ORIGIN)
+    .send({ status: 'Under Review' })
 
-  const cases = [
-    [{ status: 'In progress' }, 'Invalid status transition from Backlog to In progress'],
-    [{ status: 'In review' }, 'Invalid status transition from Backlog to In review'],
-    [{ status: 'Done' }, 'Invalid status transition from Backlog to Done'],
-    [{ status: 'Archived' }, 'Invalid Task status'],
-  ]
+  // Rejecting without feedback is rejected.
+  const noFeedback = await request(app)
+    .put(`/tasks/${secondId}`)
+    .set('Cookie', cookie)
+    .set('Origin', ORIGIN)
+    .send({ status: 'Under Work' })
+  assert.equal(noFeedback.status, 400)
+  assert.equal(noFeedback.body.error, 'Review feedback is required when rejecting a task')
 
-  for (const [body, error] of cases) {
-    const response = await request(app)
-      .put(`/tasks/${backlogId}`)
-      .set('Cookie', cookie)
-      .set('Origin', ORIGIN)
-      .send(body)
+  // Rejecting with feedback is allowed.
+  const reject = await request(app)
+    .put(`/tasks/${secondId}`)
+    .set('Cookie', cookie)
+    .set('Origin', ORIGIN)
+    .send({ status: 'Under Work', review_feedback: 'Needs more work on the dashboard.' })
+  assert.equal(reject.status, 200)
+  assert.equal(reject.body.task.status, 'Under Work')
+  assert.equal(reject.body.task.review_feedback, 'Needs more work on the dashboard.')
+})
 
-    assert.equal(response.status, 400)
-    assert.deepEqual(response.body, { error })
+test('PUT /tasks/:id - member cannot approve or move past In review', async () => {
+  const { cookie, projectId } = await setupOwner()
+  const member = await setupMember(projectId, cookie)
 
-    const unchanged = await pool.query(
-      'SELECT status FROM tasks WHERE task_id = $1',
-      [backlogId],
-    )
-    assert.equal(unchanged.rows[0].status, 'Backlog')
-  }
+  const created = await request(app)
+    .post(`/projects/${projectId}/tasks`)
+    .set('Cookie', cookie)
+    .set('Origin', ORIGIN)
+    .send(taskBody({ status: 'Under Review', assignee_id: member.userId }))
+  assert.equal(created.status, 201)
+  const taskId = created.body.task.task_id
+
+  // A member cannot approve their own reviewed task.
+  const asMember = await request(app)
+    .put(`/tasks/${taskId}`)
+    .set('Cookie', member.cookie)
+    .set('Origin', ORIGIN)
+    .send({ status: 'Done' })
+  assert.equal(asMember.status, 400)
+  assert.equal(
+    asMember.body.error,
+    "Only Under Work tasks can be submitted for review",
+  )
 })
 
 test('PUT /tasks/:id - validates assignee membership and rejects invalid updates', async () => {

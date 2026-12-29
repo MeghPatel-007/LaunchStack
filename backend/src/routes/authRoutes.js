@@ -4,6 +4,7 @@ import {
   login,
   logout,
   registration,
+  updateCurrentUser,
 } from '../controllers/authController.js'
 import {
   validateEmail,
@@ -30,5 +31,6 @@ authRouter.post(
 )
 authRouter.post('/logout', logout)
 authRouter.get('/me', authenticate, getCurrentUser)
+authRouter.put('/me', authenticate, validateRequiredStrings(['username', 'email']), updateCurrentUser)
 
 export default authRouter
