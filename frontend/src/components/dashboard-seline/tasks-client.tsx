@@ -12,6 +12,7 @@ import {
 } from "@/lib/data/load-workspace"
 import { projectServices } from "@/lib/services/projectService"
 import { taskServices } from "@/lib/services/taskService"
+import { formatDateOnly } from "@/lib/format-date"
 import { taskStatusToKind } from "@/lib/badge-utils"
 import type { Task } from "@/types/task"
 import type { ProjectMember } from "@/types/projectMember"
@@ -69,10 +70,10 @@ export function TasksClient() {
   const chips: { label: string; kind: StatusKind }[] = [
     { label: `All · ${summary.total}`, kind: "backlog" },
     {
-      label: `Todo · ${summary.byStatus.Backlog + summary.byStatus["To do"]}`,
+      label: `Under Work · ${summary.byStatus["Under Work"]}`,
       kind: "todo",
     },
-    { label: `In progress · ${summary.inProgress}`, kind: "progress" },
+    { label: `Under Review · ${summary.byStatus["Under Review"]}`, kind: "progress" },
     { label: `Completed · ${summary.completed}`, kind: "done" },
   ]
 
@@ -89,14 +90,14 @@ export function TasksClient() {
   }
 
   return (
-    <div className="space-y-6 px-6 pt-2 pb-8 lg:px-8">
+    <div className="space-y-10 px-6 pt-4 pb-12 lg:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
             Tasks
           </h1>
           <p className="text-muted-foreground mt-1.5 text-sm leading-[1.64]">
-            Every task across your projects — status first, owner always
+            Every task across your projects: status first, owner always
             visible.
           </p>
         </div>
@@ -172,7 +173,7 @@ export function TasksClient() {
                     )}
                   </span>
                   <span className="text-muted-foreground font-mono text-[11px]">
-                    {t.due_date ?? "—"}
+                    {t.due_date ? formatDateOnly(t.due_date) : null}
                   </span>
                 </div>
               )

@@ -16,6 +16,7 @@ import {
 import { activityServices } from "@/lib/services/activityService"
 import { projectServices } from "@/lib/services/projectService"
 import { taskServices } from "@/lib/services/taskService"
+import { formatDateOnly } from "@/lib/format-date"
 import { taskStatusToKind } from "@/lib/badge-utils"
 import type { Activity } from "@/types/activity"
 import type { Project, ProjectStats } from "@/types/project"
@@ -127,19 +128,19 @@ export function DashboardHomeClient() {
   const stats = [
     { label: "Total tasks", value: summary.total, hint: `across ${projects.length} projects`, labelClass: "text-muted-foreground" },
     { label: "Completed", value: summary.completed, hint: `${summary.total ? Math.round((summary.completed / summary.total) * 100) : 0}% of all work`, labelClass: "text-cyan-signal" },
-    { label: "In progress", value: summary.inProgress, hint: "active right now", labelClass: "text-cyan-edge" },
+    { label: "Active", value: summary.inProgress, hint: "active right now", labelClass: "text-cyan-edge" },
     { label: "Overdue", value: summary.overdue.length, hint: "needs attention today", labelClass: "text-neutral-gray" },
   ]
 
   return (
-    <div className="space-y-6 px-6 pt-2 pb-8 lg:px-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-10 px-6 pt-4 pb-12 lg:px-8">
+      <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
             Dashboard
           </h1>
           <p className="text-muted-foreground mt-1.5 text-sm leading-[1.64]">
-            Workspace overview — projects, assigned work and recent activity.
+            Workspace overview: projects, assigned work and recent activity.
           </p>
         </div>
         <Button
@@ -149,13 +150,14 @@ export function DashboardHomeClient() {
         >
           Create project
         </Button>
+
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
           <div
             key={s.label}
-            className="bg-card shadow-card rounded-[10px] border p-5"
+            className="bg-card shadow-card rounded-[10px] border p-6"
           >
             <p className={`text-[11px] font-medium tracking-wide uppercase ${s.labelClass}`}>
               {s.label}
@@ -169,7 +171,7 @@ export function DashboardHomeClient() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="bg-card shadow-card rounded-[10px] border p-5">
+        <section className="bg-card shadow-card rounded-[10px] border p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-medium">Recent projects</h2>
             <Link
@@ -210,7 +212,7 @@ export function DashboardHomeClient() {
           </div>
         </section>
 
-        <section className="bg-card shadow-card rounded-[10px] border p-5">
+        <section className="bg-card shadow-card rounded-[10px] border p-6">
           <h2 className="text-base font-medium">Assigned tasks</h2>
           <div className="mt-2 flex flex-col">
             {assigned.map((t) => (
@@ -226,9 +228,11 @@ export function DashboardHomeClient() {
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <StatusBadge kind={taskStatusToKind(t.status)} label={t.status} />
-                  <span className="text-muted-foreground text-xs">
-                    {t.due_date ?? "—"}
-                  </span>
+                  {t.due_date ? (
+                    <span className="text-muted-foreground text-xs">
+                      {formatDateOnly(t.due_date)}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -241,7 +245,7 @@ export function DashboardHomeClient() {
         </section>
       </div>
 
-      <section className="bg-card shadow-card rounded-[10px] border p-5">
+      <section className="bg-card shadow-card rounded-[10px] border p-6">
         <h2 className="text-base font-medium">Activity feed</h2>
         <div className="mt-2 flex flex-col">
           {activities.map((a) => {
