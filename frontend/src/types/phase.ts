@@ -11,8 +11,7 @@ export type Phase = {
   description: string | null
   status: PhaseStatus
   position: number
-  start_time: string | null
-  finished_time: string | null
+  deadline: string | null
   created_at: string
   updated_at: string
 }

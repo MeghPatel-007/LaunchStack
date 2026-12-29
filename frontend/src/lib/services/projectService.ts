@@ -65,4 +65,13 @@ export const projectServices = {
         method: "DELETE",
       },
     ),
+
+  transferOwnership: (projectId: number, userId: number) =>
+    apiClient<{ msg: string; newOwnerId: number }>(
+      `/projects/${projectId}/transfer-ownership`,
+      {
+        method: "POST",
+        body: JSON.stringify({ userId }),
+      },
+    ),
 }

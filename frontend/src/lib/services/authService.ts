@@ -1,12 +1,15 @@
 import type { useRouter } from 'next/navigation'
-import { toast } from '@/components/ui/toast'
+import { toast } from 'sonner'
 import { apiClient } from '@/lib/api/apiClient'
 import type {
   AuthFormState,
   AuthResponse,
+  CurrentUser,
   LoginInput,
   LogoutResponse,
   SignupInput,
+  UpdateProfileInput,
+  UpdateProfileResponse,
 } from '@/types/auth'
 
 type Router = ReturnType<typeof useRouter>
@@ -27,25 +30,13 @@ export const handleLogin = async (
       body: JSON.stringify(credentials),
     })
     if (!result.userId) {
-      toast.add({
-        title: 'Login failed',
-        description: result.msg ?? 'No user id returned',
-        type: 'error',
-      })
+      toast.error('Login failed', { description: result.msg ?? 'No user id returned' })
       return
     }
-    toast.add({
-      title: 'Logged in',
-      description: result.msg ?? 'Welcome back',
-      type: 'success',
-    })
+    toast.success('Logged in', { description: result.msg ?? 'Welcome back' })
     router.push(`/dashboard/${result.userId}`)
   } catch (err) {
-    toast.add({
-      title: 'Login failed',
-      description: err instanceof Error ? err.message : 'Unexpected error',
-      type: 'error',
-    })
+    toast.error('Login failed', { description: err instanceof Error ? err.message : 'Unexpected error' })
   }
 }
 
@@ -77,28 +68,29 @@ export const handleSignup = async (
       body: JSON.stringify(input),
     })
     if (!result.userId) {
-      toast.add({
-        title: 'Sign up failed',
-        description: result.msg ?? 'No user id returned',
-        type: 'error',
-      })
+      toast.error('Sign up failed', { description: result.msg ?? 'No user id returned' })
       return
     }
-    toast.add({
-      title: 'Account created',
-      description: result.msg ?? 'You can now sign in',
-      type: 'success',
-    })
+    toast.success('Account created', { description: result.msg ?? 'You can now sign in' })
     router.push('/auth/sign-in')
   } catch (err) {
-    toast.add({
-      title: 'Sign up failed',
-      description: err instanceof Error ? err.message : 'Unexpected error',
-      type: 'error',
-    })
+    toast.error('Sign up failed', { description: err instanceof Error ? err.message : 'Unexpected error' })
   } finally {
     setIsSubmitting(false)
   }
+}
+
+export async function getCurrentUser(): Promise<CurrentUser> {
+  return apiClient<CurrentUser>('/auth/me')
+}
+
+export async function updateCurrentUser(
+  data: UpdateProfileInput,
+): Promise<UpdateProfileResponse> {
+  return apiClient<UpdateProfileResponse>('/auth/me', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
 }
 
 export const handleLogout = async (router: Router) => {
@@ -106,17 +98,9 @@ export const handleLogout = async (router: Router) => {
     const result = await apiClient<LogoutResponse>('/auth/logout', {
       method: 'POST',
     })
-    toast.add({
-      title: 'Logged out',
-      description: result.msg,
-      type: 'success',
-    })
+    toast.success('Logged out', { description: result.msg })
   } catch (err) {
-    toast.add({
-      title: 'Logout failed',
-      description: err instanceof Error ? err.message : 'Unexpected error',
-      type: 'error',
-    })
+    toast.error('Logout failed', { description: err instanceof Error ? err.message : 'Unexpected error' })
   } finally {
     router.push('/auth/sign-in')
   }

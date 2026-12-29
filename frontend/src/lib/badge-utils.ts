@@ -5,8 +5,8 @@ import type { PhaseStatus } from "@/types/phase"
 /** Centralized status→badge-kind mapping used by all client components. */
 export function taskStatusToKind(status: TaskStatus): StatusKind {
   if (status === "Done") return "done"
-  if (status === "In progress" || status === "In review") return "progress"
-  if (status === "To do") return "todo"
+  if (status === "Under Review") return "progress"
+  if (status === "Under Work") return "todo"
   return "backlog"
 }
 
@@ -16,19 +16,9 @@ export function phaseStatusToKind(status: PhaseStatus): { kind: StatusKind; labe
   return { kind: "pending", label: "Planned" }
 }
 
-export function phaseProgress(phase: { status: PhaseStatus; start_time: string | null; finished_time: string | null }): number {
-  if (phase.status === "COMPLETED") return 100
-  if (phase.status === "IN_PROGRESS") {
-    if (phase.start_time && phase.finished_time) {
-      const start = new Date(phase.start_time).getTime()
-      const end = new Date(phase.finished_time).getTime()
-      const now = Date.now()
-      if (now >= end) return 100
-      if (now <= start) return 0
-      return Math.round(((now - start) / (end - start)) * 100)
-    }
-    return 50 // fallback when dates missing
-  }
+export function phaseProgress(status: PhaseStatus): number {
+  if (status === "COMPLETED") return 100
+  if (status === "IN_PROGRESS") return 50
   return 0
 }
 
