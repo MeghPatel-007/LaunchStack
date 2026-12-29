@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
+import { toast } from "sonner"
 
 import { AddProjectModal } from "@/components/launchstack/project-modal"
 import { Avatar } from "@/components/seline/avatar"
@@ -78,7 +79,7 @@ export function ProjectsClient() {
   }
 
   return (
-    <div className="space-y-6 px-6 pt-2 pb-8 lg:px-8">
+    <div className="space-y-10 px-6 pt-4 pb-12 lg:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
@@ -91,6 +92,7 @@ export function ProjectsClient() {
         <AddProjectModal
           onAddProject={async (data) => {
             await projectServices.create(data)
+            toast.success('Project created')
             await refresh()
           }}
           trigger={
@@ -115,7 +117,7 @@ export function ProjectsClient() {
               <Link
                 key={p.project_id}
                 href={`${basePath}/projects/${p.project_id}`}
-                className="bg-card shadow-card group block rounded-[10px] border p-5"
+                className="bg-card shadow-card group block rounded-[10px] border p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="font-display min-w-0 truncate text-xl font-normal">

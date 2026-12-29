@@ -65,7 +65,7 @@ export function ProjectActivityClient({ projectId }: { projectId: number }) {
   }
 
   return (
-    <div className="space-y-6 px-6 pt-2 pb-8 lg:px-8">
+    <div className="space-y-10 px-6 pt-4 pb-12 lg:px-8">
       <div>
         <h1 className="font-display text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
           Activity
