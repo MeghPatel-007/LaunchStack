@@ -2,13 +2,14 @@
 
 import * as React from "react"
 import { Bell, Search } from "lucide-react"
-import { usePathname } from "next/navigation"
+import { useParams, usePathname } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { CommandSearch } from "@/components/command-search"
 import { ModeToggle } from "@/components/mode-toggle"
+import { NotificationsPanel } from "@/components/notifications-panel"
 
 function breadcrumbLabel(pathname: string): string {
   const clean = pathname.replace(/\/$/, "")
@@ -21,7 +22,12 @@ function breadcrumbLabel(pathname: string): string {
 
 export function SiteHeader() {
   const [searchOpen, setSearchOpen] = React.useState(false)
+  const [notificationsOpen, setNotificationsOpen] = React.useState(false)
   const pathname = usePathname()
+  const { id } = useParams<{ id: string }>()
+  const base = `/dashboard/${id}`
+  const onNotifications =
+    pathname === `${base}/settings/notifications`
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -37,7 +43,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b border-dashed transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
+      <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b border-dashed group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
         <div className="flex w-full items-center gap-1 px-4 py-3 lg:gap-2 lg:px-6">
           <SidebarTrigger className="-ml-1" />
           <Separator
@@ -62,20 +68,24 @@ export function SiteHeader() {
             </Button>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled
+            <button
+              type="button"
               aria-label="Notifications"
-              className="relative"
+              aria-current={onNotifications ? "page" : undefined}
+              className="relative inline-flex items-center justify-center size-8 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              onClick={() => setNotificationsOpen(true)}
             >
               <Bell className="size-4" />
-              <span className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />
-            </Button>
+            </button>
             <ModeToggle />
           </div>
         </div>
       </header>
+      <NotificationsPanel
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        id={id}
+      />
       <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} />
     </>
   )

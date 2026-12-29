@@ -97,6 +97,8 @@
   --shadow-card: var(--shadow-md);
   --shadow-btn: var(--shadow-subtle);
   --shadow-preview: var(--shadow-xl);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 :root {
@@ -280,5 +282,38 @@ html {
     background: transparent;
     color: var(--cyan-edge);
     box-shadow: inset 0 -1px 0 0 var(--cyan-edge);
+  }
+}
+
+@keyframes phase-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-phase-enter {
+  animation: phase-enter 300ms var(--ease-out) both;
+}
+
+@keyframes task-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-task-enter {
+  animation: task-enter 200ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-phase-enter {
+    animation: phase-enter-reduce 300ms var(--ease-out) both;
+  }
+  @keyframes phase-enter-reduce {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .animate-task-enter {
+    animation: task-enter-reduce 200ms var(--ease-out) both;
+  }
+  @keyframes task-enter-reduce {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 }
