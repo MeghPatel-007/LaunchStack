@@ -480,7 +480,10 @@ test('GET /auth/me - returns the current user id for a valid session cookie', as
     .set('Cookie', authCookie(login))
 
   assert.equal(response.status, 200)
-  assert.deepEqual(response.body, { userId })
+  assert.equal(response.body.userId, userId)
+  assert.equal(response.body.username, 'Test User')
+  assert.equal(response.body.email, email)
+  assert.ok(response.body.created_at)
 })
 
 test('GET /auth/me - rejects a request without a token', async () => {

@@ -423,15 +423,40 @@ test('DELETE /projects/:id - rejects non-owners and missing projects', async () 
 })
 
 test('GET /projects/stats - aggregates phase progress per project', async () => {
-  const { cookie, projectId } = await setupOwner()
+  const { cookie, projectId, owner } = await setupOwner()
+  const member = await setupMember(projectId, cookie)
+
+  // Phase 1: in progress (has a task, not done).
   await createPhase(cookie, projectId, { position: 1 })
-  await createPhase(cookie, projectId, {
+
+  // Phase 2: complete its only task via the review flow -> phase completes.
+  const phase2 = await createPhase(cookie, projectId, {
     name: 'Completed',
-    status: 'COMPLETED',
     position: 2,
-    start_time: '2026-01-01',
-    finished_time: '2026-01-05',
+    tasks: [],
   })
+  const task2 = await request(app)
+    .post(`/projects/${projectId}/tasks`)
+    .set('Cookie', cookie)
+    .set('Origin', ORIGIN)
+    .send({
+      title: 'Finish phase 2',
+      status: 'Under Work',
+      assignee_id: member.userId,
+      phase_id: phase2.phase_id,
+    })
+  assert.equal(task2.status, 201)
+  await request(app)
+    .put(`/tasks/${task2.body.task.task_id}`)
+    .set('Cookie', member.cookie)
+    .set('Origin', ORIGIN)
+    .send({ status: 'Under Review' })
+  const approved = await request(app)
+    .put(`/tasks/${task2.body.task.task_id}`)
+    .set('Cookie', cookie)
+    .set('Origin', ORIGIN)
+    .send({ status: 'Done' })
+  assert.equal(approved.status, 200)
 
   const response = await request(app)
     .get('/projects/stats')
@@ -440,8 +465,8 @@ test('GET /projects/stats - aggregates phase progress per project', async () => 
   assert.equal(response.status, 200)
   const stats = response.body.find((row) => row.project_id === projectId)
   assert.equal(stats.total_phases, 2)
-  assert.equal(stats.not_started_phases, 1)
-  assert.equal(stats.in_progress_phases, 0)
+  assert.equal(stats.not_started_phases, 0)
+  assert.equal(stats.in_progress_phases, 1)
   assert.equal(stats.completed_phases, 1)
   assert.equal(stats.work_done, 50)
 })
@@ -587,8 +612,20 @@ test('DELETE /projects/:id/members/:userId - rejects self-removal, unknown membe
     .delete(`/projects/${projectId}/members/${owner.userId}`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-  assert.equal(self.status, 403)
-  assert.equal(self.body, 'Project owner cannot remove themselves')
+  assert.equal(self.status, 200)
+  assert.equal(self.body.newOwnerId, member.userId)
+
+  const membership = await pool.query(
+    'SELECT role FROM project_members WHERE project_id = $1 AND user_id = $2',
+    [projectId, member.userId],
+  )
+  assert.equal(membership.rows[0].role, 'OWNER')
+
+  const ownerStillMember = await pool.query(
+    'SELECT 1 FROM project_members WHERE project_id = $1 AND user_id = $2',
+    [projectId, owner.userId],
+  )
+  assert.equal(ownerStillMember.rowCount, 0)
 
   const unknown = await request(app)
     .delete(`/projects/${projectId}/members/2000000000`)
@@ -601,8 +638,9 @@ test('DELETE /projects/:id/members/:userId - rejects self-removal, unknown membe
     .delete(`/projects/${projectId}/members/${owner.userId}`)
     .set('Cookie', member.cookie)
     .set('Origin', ORIGIN)
-  assert.equal(forbidden.status, 403)
-  assert.equal(forbidden.body, 'Only project owners are allowed')
+  // The owner is no longer a member, so removing them is a 404.
+  assert.equal(forbidden.status, 404)
+  assert.equal(forbidden.body, 'User is not a member of this project')
 })
 
 test('DELETE /projects/:id/members/:userId - validates both ids', async () => {

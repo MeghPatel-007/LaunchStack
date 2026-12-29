@@ -71,23 +71,30 @@ test('phase routes - reject unauthenticated requests', async () => {
   }
 })
 
-test('POST /projects/:projectId/phases - creates a phase for the owner', async () => {
+test('POST /projects/:projectId/phases - creates a phase with tasks for the owner', async () => {
   const { cookie, projectId } = await setupOwner()
 
   const response = await request(app)
     .post(`/projects/${projectId}/phases`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send(phaseBody())
+    .send({
+      name: 'Discovery',
+      description: 'Learn the domain',
+      position: 1,
+      tasks: [{ title: 'Learn the domain' }],
+    })
 
   assert.equal(response.status, 201)
   assert.equal(response.body.msg, 'Project Phase is created successfully')
   assert.equal(response.body.phase.project_id, projectId)
   assert.equal(response.body.phase.name, 'Discovery')
   assert.equal(response.body.phase.position, 1)
-  assert.equal(response.body.phase.status, 'NOT_STARTED')
-  assert.equal(response.body.phase.start_time, null)
-  assert.equal(response.body.phase.finished_time, null)
+  // A phase with tasks is IN_PROGRESS.
+  assert.equal(response.body.phase.status, 'IN_PROGRESS')
+  assert.equal(response.body.tasks.length, 1)
+  assert.equal(response.body.tasks[0].title, 'Learn the domain')
+  assert.equal(response.body.tasks[0].status, 'Under Work')
 
   const stored = await pool.query(
     'SELECT name, description, status, position FROM project_phases WHERE phase_id = $1',
@@ -96,114 +103,23 @@ test('POST /projects/:projectId/phases - creates a phase for the owner', async (
   assert.deepEqual(stored.rows[0], {
     name: 'Discovery',
     description: 'Learn the domain',
-    status: 'NOT_STARTED',
+    status: 'IN_PROGRESS',
     position: 1,
   })
 })
 
-test('POST /projects/:projectId/phases - accepts phase descriptions as optional', async () => {
+test('POST /projects/:projectId/phases - a phase with no tasks stays NOT_STARTED', async () => {
   const { cookie, projectId } = await setupOwner()
 
   const response = await request(app)
     .post(`/projects/${projectId}/phases`)
     .set('Cookie', cookie)
     .set('Origin', ORIGIN)
-    .send({ name: 'Build', status: 'NOT_STARTED', position: 1 })
+    .send({ name: 'Planning', position: 1, tasks: [] })
 
   assert.equal(response.status, 201)
-  assert.equal(response.body.phase.description, null)
-})
-
-test('POST /projects/:projectId/phases - accepts a null description', async () => {
-  const { cookie, projectId } = await setupOwner()
-
-  const response = await request(app)
-    .post(`/projects/${projectId}/phases`)
-    .set('Cookie', cookie)
-    .set('Origin', ORIGIN)
-    .send({
-      name: 'Null description',
-      description: null,
-      status: 'NOT_STARTED',
-      position: 1,
-    })
-
-  assert.equal(response.status, 201)
-  assert.equal(response.body.phase.description, null)
-})
-
-test('POST /projects/:projectId/phases - enforces status and timestamp rules', async () => {
-  const { cookie, projectId } = await setupOwner()
-
-  const cases = [
-    [{ status: 'DONE' }, 'Invalid Phase status'],
-    [{ status: 'NOT_STARTED', start_time: '2026-01-01' }, 'NOT_STARTED cannot have timestamps'],
-    [
-      { status: 'NOT_STARTED', finished_time: '2026-01-02' },
-      'NOT_STARTED cannot have timestamps',
-    ],
-    [{ status: 'IN_PROGRESS' }, 'IN_PROGRESS requires a valid startTime and no finished_time'],
-    [
-      { status: 'IN_PROGRESS', start_time: 'not-a-date' },
-      'IN_PROGRESS requires a valid startTime and no finished_time',
-    ],
-    [
-      { status: 'IN_PROGRESS', start_time: '2026-01-01', finished_time: '2026-01-02' },
-      'IN_PROGRESS requires a valid startTime and no finished_time',
-    ],
-    [{ status: 'COMPLETED', start_time: '2026-01-01' }, 'Invalid startTime or finishedTime'],
-    [
-      { status: 'COMPLETED', start_time: '2026-01-05', finished_time: '2026-01-01' },
-      'Invalid startTime or finishedTime',
-    ],
-  ]
-
-  for (const [overrides, error] of cases) {
-    const response = await request(app)
-      .post(`/projects/${projectId}/phases`)
-      .set('Cookie', cookie)
-      .set('Origin', ORIGIN)
-      .send(phaseBody(overrides))
-
-    assert.equal(response.status, 400)
-    assert.deepEqual(response.body, { error })
-  }
-})
-
-test('POST /projects/:projectId/phases - stores timestamps for started and finished phases', async () => {
-  const { cookie, projectId } = await setupOwner()
-
-  const inProgress = await request(app)
-    .post(`/projects/${projectId}/phases`)
-    .set('Cookie', cookie)
-    .set('Origin', ORIGIN)
-    .send(
-      phaseBody({
-        status: 'IN_PROGRESS',
-        position: 1,
-        start_time: '2026-02-01T10:00:00Z',
-      }),
-    )
-  assert.equal(inProgress.status, 201)
-  assert.equal(
-    new Date(inProgress.body.phase.start_time).toISOString(),
-    '2026-02-01T10:00:00.000Z',
-  )
-
-  const completed = await request(app)
-    .post(`/projects/${projectId}/phases`)
-    .set('Cookie', cookie)
-    .set('Origin', ORIGIN)
-    .send(
-      phaseBody({
-        status: 'COMPLETED',
-        position: 2,
-        start_time: '2026-02-01T10:00:00Z',
-        finished_time: '2026-02-03T10:00:00Z',
-      }),
-    )
-  assert.equal(completed.status, 201)
-  assert.equal(completed.body.phase.finished_time !== null, true)
+  assert.equal(response.body.phase.status, 'NOT_STARTED')
+  assert.equal(response.body.tasks.length, 0)
 })
 
 test('POST /projects/:projectId/phases - validates the body', async () => {
@@ -212,8 +128,6 @@ test('POST /projects/:projectId/phases - validates the body', async () => {
   const cases = [
     [{ name: undefined }, 'name is required and must be a non-empty string'],
     [{ name: '   ' }, 'name is required and must be a non-empty string'],
-    [{ status: undefined }, 'status is required and must be a non-empty string'],
-    [{ status: 42 }, 'status is required and must be a non-empty string'],
     [{ position: undefined }, 'position must be a positive integer'],
     [{ position: 0 }, 'position must be a positive integer'],
     [{ position: -3 }, 'position must be a positive integer'],
@@ -227,7 +141,7 @@ test('POST /projects/:projectId/phases - validates the body', async () => {
       .post(`/projects/${projectId}/phases`)
       .set('Cookie', cookie)
       .set('Origin', ORIGIN)
-      .send(phaseBody(overrides))
+      .send({ name: 'X', position: 1, tasks: [{ title: 'T' }], ...overrides })
 
     assert.equal(response.status, 400)
     assert.deepEqual(response.body, { error })
@@ -246,7 +160,7 @@ test('POST /projects/:projectId/phases - rejects duplicate positions per project
 
   assert.equal(duplicate.status, 409)
   assert.deepEqual(duplicate.body, {
-    error: 'Position for that project already exist',
+    error: 'Position is already used by another phase',
   })
 
   const otherProjectId = await createProject(cookie, { name: 'Other' })
@@ -423,9 +337,8 @@ test('PUT /phases/:id - updates a phase as the owner', async () => {
     .send({
       name: 'Delivery',
       description: 'Ship it',
-      status: 'IN_PROGRESS',
       position: 2,
-      start_time: '2026-03-01T09:00:00Z',
+      deadline: '2026-03-10',
     })
 
   assert.equal(response.status, 200)
@@ -433,26 +346,26 @@ test('PUT /phases/:id - updates a phase as the owner', async () => {
   assert.equal(response.body.phase.name, 'Delivery')
   assert.equal(response.body.phase.status, 'IN_PROGRESS')
   assert.equal(response.body.phase.position, 2)
-  assert.equal(
-    new Date(response.body.phase.start_time).toISOString(),
-    '2026-03-01T09:00:00.000Z',
-  )
-  assert.equal(response.body.phase.finished_time, null)
+  assert.ok(response.body.phase.deadline, 'deadline should be stored')
   assert.equal(
     new Date(response.body.phase.updated_at) >= new Date(phase.updated_at),
     true,
   )
 
   const stored = await pool.query(
-    'SELECT name, description, status, position FROM project_phases WHERE phase_id = $1',
+    'SELECT name, description, status, position, deadline FROM project_phases WHERE phase_id = $1',
     [phase.phase_id],
   )
-  assert.deepEqual(stored.rows[0], {
-    name: 'Delivery',
-    description: 'Ship it',
-    status: 'IN_PROGRESS',
-    position: 2,
-  })
+  const row = stored.rows[0]
+  assert.equal(row.name, 'Delivery')
+  assert.equal(row.description, 'Ship it')
+  assert.equal(row.status, 'IN_PROGRESS')
+  assert.equal(row.position, 2)
+  const d = row.deadline
+  const dateStr = typeof d === 'string'
+    ? d.slice(0, 10)
+    : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  assert.equal(dateStr, '2026-03-10')
 })
 
 test('PUT /phases/:id - accepts a null optional description', async () => {
@@ -480,12 +393,11 @@ test('PUT /phases/:id - accepts a null optional description', async () => {
   assert.equal(stored.rows[0].description, null)
 })
 
-test('PUT /phases/:id - allows keeping the current position and completing a phase', async () => {
+test('PUT /phases/:id - updates deadline and keeps position', async () => {
   const { cookie, projectId } = await setupOwner()
   const phase = await createPhase(cookie, projectId, {
-    status: 'IN_PROGRESS',
     position: 1,
-    start_time: '2026-03-01T09:00:00Z',
+    deadline: '2026-03-01',
   })
 
   const response = await request(app)
@@ -494,18 +406,24 @@ test('PUT /phases/:id - allows keeping the current position and completing a pha
     .set('Origin', ORIGIN)
     .send({
       name: 'Done',
-      status: 'COMPLETED',
       position: 1,
-      start_time: '2026-03-01T09:00:00Z',
-      finished_time: '2026-03-10T09:00:00Z',
+      deadline: '2026-03-10',
     })
 
   assert.equal(response.status, 200)
-  assert.equal(response.body.phase.status, 'COMPLETED')
-  assert.equal(
-    new Date(response.body.phase.finished_time).toISOString(),
-    '2026-03-10T09:00:00.000Z',
+  assert.equal(response.body.phase.name, 'Done')
+  assert.ok(response.body.phase.deadline, 'deadline should be stored')
+  assert.equal(response.body.phase.position, 1)
+
+  const stored = await pool.query(
+    'SELECT deadline FROM project_phases WHERE phase_id = $1',
+    [phase.phase_id],
   )
+  const d = stored.rows[0].deadline
+  const dateStr = typeof d === 'string'
+    ? d.slice(0, 10)
+    : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  assert.equal(dateStr, '2026-03-10')
 })
 
 test('PUT /phases/:id - rejects positions used by another phase', async () => {
@@ -525,18 +443,14 @@ test('PUT /phases/:id - rejects positions used by another phase', async () => {
   })
 })
 
-test('PUT /phases/:id - enforces status and timestamp rules', async () => {
+test('PUT /phases/:id - validates the body', async () => {
   const { cookie, projectId } = await setupOwner()
   const phase = await createPhase(cookie, projectId)
 
   const cases = [
-    [{ status: 'ARCHIVED' }, 'Invalid Phase status'],
-    [{ status: 'NOT_STARTED', start_time: '2026-01-01' }, 'NOT_STARTED cannot have timestamps'],
-    [{ status: 'IN_PROGRESS' }, 'IN_PROGRESS requires a valid startTime and no finished_time'],
-    [
-      { status: 'COMPLETED', start_time: '2026-04-02', finished_time: '2026-04-01' },
-      'Invalid startTime or finishedTime',
-    ],
+    [{ name: '' }, 'name is required and must be a non-empty string'],
+    [{ position: 0 }, 'position must be a positive integer'],
+    [{ description: [] }, 'description must be a string if provided'],
   ]
 
   for (const [overrides, error] of cases) {
@@ -544,7 +458,7 @@ test('PUT /phases/:id - enforces status and timestamp rules', async () => {
       .put(`/phases/${phase.phase_id}`)
       .set('Cookie', cookie)
       .set('Origin', ORIGIN)
-      .send(phaseBody(overrides))
+      .send({ name: 'X', position: 1, ...overrides })
 
     assert.equal(response.status, 400)
     assert.deepEqual(response.body, { error })
@@ -556,7 +470,7 @@ test('PUT /phases/:id - enforces status and timestamp rules', async () => {
   )
   assert.deepEqual(unchanged.rows[0], {
     name: 'Test Phase',
-    status: 'NOT_STARTED',
+    status: 'IN_PROGRESS',
     position: 1,
   })
 })
@@ -567,7 +481,6 @@ test('PUT /phases/:id - validates the body', async () => {
 
   const cases = [
     [{ name: '' }, 'name is required and must be a non-empty string'],
-    [{ status: '' }, 'status is required and must be a non-empty string'],
     [{ position: 0 }, 'position must be a positive integer'],
     [{ description: [] }, 'description must be a string if provided'],
   ]

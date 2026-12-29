@@ -9,6 +9,7 @@ import {
   getProjects,
   getProjectStats,
   putProjectById,
+  transferOwnership,
 } from '../controllers/projectController.js'
 import {
   requireProjectMember,
@@ -75,7 +76,14 @@ projectRouter.delete(
   '/:id/members/:userId',
   validateId('id'),
   validateId('userId'),
-  requireProjectOwner,
   deleteMemberById,
+)
+
+projectRouter.post(
+  '/:id/transfer-ownership',
+  validateId('id'),
+  requireProjectOwner,
+  validatePositiveInteger(['userId']),
+  transferOwnership,
 )
 export default projectRouter

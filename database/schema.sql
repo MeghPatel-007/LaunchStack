@@ -17,8 +17,7 @@ create table project_phases(
 	description text,
 	status text not null ,
 	position int not null ,
-	start_time timestamptz,
-	finished_time timestamptz,
+	deadline date,
 	created_at timestamptz not null default current_timestamp,
 	updated_at timestamptz not null default current_timestamp,
     constraint check_phase_status
@@ -27,22 +26,6 @@ create table project_phases(
             ),
     constraint check_phase_position
         check(position >= 1),
-    constraint check_phase_finished_time
-        check(
-            finished_time is null
-            or(
-                start_time is not null
-                and finished_time >= start_time
-            )
-        ),
-    constraint check_phase_status_condition
-        check(
-            (status = 'NOT_STARTED' and start_time is null and finished_time is null)
-            or
-            (status = 'IN_PROGRESS' and start_time is not null and finished_time is null)
-            or
-            (status = 'COMPLETED' and start_time is not null and finished_time is not null)
-        ),
 	constraint fk_project_id
         foreign key (project_id)
         references projects(project_id)
@@ -85,16 +68,18 @@ create table project_members(
 create table tasks(
 	task_id int generated always as identity not null primary key,
 	project_id int not null,
+	phase_id integer,
 	title text not null,
 	status text not null default 'Backlog',
 	priority text not null default 'Medium',
 	assignee_id int,
 	due_date date,
+	review_feedback text,
 	created_at timestamptz not null default current_timestamp,
 	updated_at timestamptz not null default current_timestamp,
     constraint check_task_status
         check(
-            status in ('Backlog','To do','In progress','In review','Done')
+            status in ('Under Work','Under Review','Done')
             ),
     constraint check_task_priority
         check(
@@ -107,7 +92,10 @@ create table tasks(
     constraint fk_task_assignee_id
         foreign key (assignee_id)
         references users(user_id)
-        on delete set null
+        on delete set null,
+    constraint fk_tasks_phase
+        foreign key (phase_id)
+        references project_phases(phase_id)
 );
 
 -- Activity table: audit trail of tracked project events. Every activity record
