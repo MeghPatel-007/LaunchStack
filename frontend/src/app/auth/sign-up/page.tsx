@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { SignupForm } from "@/app/auth/sign-up/components/signup-form"
 import { Logo } from "@/components/logo"
 import Link from "next/link"
@@ -8,6 +9,7 @@ export default function SignUp2Page() {
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex justify-center gap-2 md:justify-start">
           <Link href="/" className="flex items-center gap-2 font-medium">
+            <ArrowLeft className="size-4" />
             <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-md">
               <Logo size={24} />
             </div>
