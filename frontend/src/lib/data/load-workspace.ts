@@ -30,7 +30,7 @@ export function buildMemberIndex(
   return index
 }
 
-/** Local calendar date (YYYY-MM-DD) — due_date values are local dates. */
+/** Local calendar date (YYYY-MM-DD): due_date values are local dates. */
 function localTodayKey(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
@@ -50,10 +50,8 @@ export function computeTaskStats(
   todayKey: string = localTodayKey(),
 ): TaskSummary {
   const byStatus: Record<TaskStatus, number> = {
-    Backlog: 0,
-    "To do": 0,
-    "In progress": 0,
-    "In review": 0,
+    "Under Work": 0,
+    "Under Review": 0,
     Done: 0,
   }
   for (const t of tasks) byStatus[t.status]++
@@ -68,8 +66,8 @@ export function computeTaskStats(
   return {
     total: tasks.length,
     completed: byStatus.Done,
-    inProgress: byStatus["In progress"] + byStatus["In review"],
-    pending: byStatus.Backlog + byStatus["To do"],
+    inProgress: byStatus["Under Work"] + byStatus["Under Review"],
+    pending: 0,
     byStatus,
     overdue,
   }
