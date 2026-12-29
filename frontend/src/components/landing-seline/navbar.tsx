@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Flame } from "lucide-react"
+import { Logo } from "@/components/logo"
 
 import { Button } from "@/components/ui/button"
 import { ThemeSwitch } from "@/components/landing-seline/theme-switch"
@@ -15,7 +15,7 @@ export function LandingNavbar() {
   return (
     <header className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6">
       <Link href="#top" className="flex items-center gap-2">
-        <Flame className="text-foreground size-[18px]" aria-hidden />
+        <Logo size={18} className="text-foreground" />
         <span className="text-[15px] font-medium">LaunchStack</span>
       </Link>
       <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">

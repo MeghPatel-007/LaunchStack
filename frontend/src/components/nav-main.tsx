@@ -95,7 +95,7 @@ function NavItem({
         >
           {item.icon && <item.icon />}
           <span>{item.title}</span>
-          <ChevronRight className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+          <ChevronRight className="ml-auto transition-transform duration-200 ease-[var(--ease-out)] group-data-open/collapsible:rotate-90" />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub>

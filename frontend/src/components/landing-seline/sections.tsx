@@ -14,7 +14,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 const PROBLEMS = [
   {
     label: "Status is scattered",
-    body: "Progress is whatever the last message said. Standups become archaeology — digging for what changed since Monday.",
+    body: "Progress is whatever the last message said. Standups become archaeology: digging for what changed since Monday.",
   },
   {
     label: "No one owns it",
@@ -29,7 +29,7 @@ const PROBLEMS = [
 const PARTS = [
   ["Phases", "Named phases, three states, enforced timestamps"],
   ["Tasks", "Lifecycle validated server-side, authorization gated"],
-  ["Members", "Owners lead, members contribute — roles enforced"],
+  ["Members", "Owners lead, members contribute: roles enforced"],
   ["Activity", "Transactional audit trail, paginated history"],
 ] as const
 
@@ -37,7 +37,7 @@ const STEPS = [
   [
     "01",
     "Create the project",
-    "Name it, describe it, add your team. Roles are explicit from minute one — owner leads, members contribute.",
+    "Name it, describe it, add your team. Roles are explicit from minute one: owner leads, members contribute.",
   ],
   [
     "02",
@@ -47,14 +47,14 @@ const STEPS = [
   [
     "03",
     "Ship with proof",
-    "Dashboard numbers are derived from real rows — totals, overdue and phase progress you can defend.",
+    "Dashboard numbers are derived from real rows: totals, overdue and phase progress you can defend.",
   ],
 ] as const
 
 const AUDIENCE = [
   [
     "Students",
-    "Final-year projects, hackathons and portfolios — structure without enterprise bloat.",
+    "Final-year projects, hackathons and portfolios: structure without enterprise bloat.",
   ],
   [
     "Small teams",
@@ -62,7 +62,7 @@ const AUDIENCE = [
   ],
   [
     "Indie builders",
-    "Solo launches with a paper trail — every decision recorded as it happens.",
+    "Solo launches with a paper trail: every decision recorded as it happens.",
   ],
 ] as const
 
@@ -70,19 +70,19 @@ const EVIDENCE = [
   {
     label: "Task API",
     title: "Lifecycle, enforced",
-    body: "Backlog to Done with a reopen path. Invalid transitions are rejected with deliberate errors, and authorization gates create, assign, move and delete.",
+    body: "Under Work to Done with a review path. Invalid transitions are rejected with deliberate errors, and authorization gates create, assign, move and delete.",
     meta: "POST/GET /projects/:id/tasks",
   },
   {
     label: "Activity API",
     title: "Audit trail, transactional",
-    body: "Project created, member added, task created, assigned and status-changed, phase changed — each written in the same transaction as the action it records.",
+    body: "Project created, member added, task created, assigned and status-changed, phase changed: each written in the same transaction as the action it records.",
     meta: "GET /activities · paginated",
   },
   {
     label: "Tests",
     title: "Suite in the repo",
-    body: "152 backend test cases on node:test + supertest against PostgreSQL — auth, task lifecycle, authorization and activity coverage.",
+    body: "152 backend test cases on node:test + supertest against PostgreSQL: auth, task lifecycle, authorization and activity coverage.",
     meta: "CI: Postgres 16",
   },
 ] as const
@@ -90,7 +90,7 @@ const EVIDENCE = [
 const FAQS = [
   [
     "Is LaunchStack free for students?",
-    "It is self-hosted software — you run the Express API and PostgreSQL yourself (Docker included). There is no billing system to pay into.",
+    "It is self-hosted software: you run the Express API and PostgreSQL yourself (Docker included). There is no billing system to pay into.",
   ],
   [
     "How is this different from a kanban board?",
@@ -102,13 +102,13 @@ const FAQS = [
   ],
   [
     "What happens to my data if I cancel?",
-    "Your data stays in your PostgreSQL — export by querying the API. Nothing here phones home.",
+    "Your data stays in your PostgreSQL: export by querying the API. Nothing here phones home.",
   ],
 ] as const
 
 export function ProblemSection() {
   return (
-    <section id="problem" className="relative mx-auto w-full max-w-[1200px] px-6 pt-32">
+    <section id="problem" className="relative mx-auto w-full max-w-[1200px] px-6 pt-24">
       <div className="absolute top-24 right-6 hidden lg:block" aria-hidden>
         <Mascot className="text-foreground h-12 w-10 opacity-70" />
       </div>
@@ -135,7 +135,7 @@ export function ProblemSection() {
 
 export function SolutionSection() {
   return (
-    <section id="solution" className="mx-auto w-full max-w-[1200px] px-6 pt-32">
+    <section id="solution" className="mx-auto w-full max-w-[1200px] px-6 pt-24">
       <Eyebrow>The solution</Eyebrow>
       <h2 className="font-display mt-4 max-w-2xl text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
         One workspace, four honest parts.
@@ -177,7 +177,7 @@ export function SolutionSection() {
 
 export function AudienceBand() {
   return (
-    <section className="mx-auto w-full max-w-[1200px] px-6 pt-32">
+    <section className="mx-auto w-full max-w-[1200px] px-6 pt-24">
       <div className="bg-soot text-[#fafafa] shadow-card rounded-2xl p-8 lg:p-12">
         <p className="text-[11px] font-medium tracking-wide uppercase opacity-60">
           Who it&apos;s for
@@ -201,7 +201,7 @@ export function AudienceBand() {
 
 export function EvidenceSection() {
   return (
-    <section id="evidence" className="relative mx-auto w-full max-w-[1200px] px-6 pt-32">
+    <section id="evidence" className="relative mx-auto w-full max-w-[1200px] px-6 pt-24">
       <div className="absolute top-24 right-6 hidden lg:block" aria-hidden>
         <Mascot className="text-foreground h-12 w-10 opacity-70" />
       </div>
@@ -234,7 +234,7 @@ export function EvidenceSection() {
 
 export function FaqSection() {
   return (
-    <section id="faq" className="mx-auto w-full max-w-[1200px] px-6 pt-32">
+    <section id="faq" className="mx-auto w-full max-w-[1200px] px-6 pt-24">
       <Eyebrow>Questions</Eyebrow>
       <h2 className="font-display mt-4 text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
         Straight answers.
@@ -258,12 +258,12 @@ export function FaqSection() {
 
 export function CtaSection() {
   return (
-    <section className="mx-auto w-full max-w-[1200px] px-6 pt-32 pb-24">
+    <section className="mx-auto w-full max-w-[1200px] px-6 pt-24 pb-24">
       <h2 className="font-display text-[32px] leading-[1.25] font-normal tracking-[-0.8px]">
         Start your next launch.
       </h2>
       <p className="text-muted-foreground mt-4 max-w-xl text-base leading-[1.69]">
-        One workspace for phases, tasks, members and activity — proved in
+        One workspace for phases, tasks, members and activity: proved in
         the repo, not promised in copy.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
